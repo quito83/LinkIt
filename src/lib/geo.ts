@@ -127,6 +127,53 @@ export function countryName(
   return code;
 }
 
+export function isUnknownLocationValue(value?: string | null): boolean {
+  const normalized = (value || '').trim().toLowerCase();
+  return !normalized || normalized === 'unknown' || normalized === 'earth' || normalized === 'xx';
+}
+
+export function formatCityLabel(
+  city: string | null | undefined,
+  language: Language = 'en',
+): string {
+  if (isUnknownLocationValue(city)) {
+    return language === 'es' ? 'Sin ubicación' : 'Unknown location';
+  }
+  return city!.trim();
+}
+
+export function formatCountryLabel(
+  country: string | null | undefined,
+  countryCode: string | null | undefined,
+  language: Language = 'en',
+): string {
+  const code = normalizeCountryCode(countryCode);
+  if (/^[A-Z]{2}$/.test(code) && code !== 'XX') {
+    return countryName(code, language);
+  }
+  if (!isUnknownLocationValue(country)) {
+    return country!.trim();
+  }
+  return language === 'es' ? 'Sin ubicación' : 'Unknown';
+}
+
+export function formatDisplayName(
+  displayName: string | null | undefined,
+  language: Language = 'en',
+): string {
+  const trimmed = (displayName || '').trim();
+  if (!trimmed) {
+    return language === 'es' ? 'Viajero' : 'Traveler';
+  }
+  if (trimmed.toLowerCase() === 'traveler') {
+    return language === 'es' ? 'Viajero' : 'Traveler';
+  }
+  if (trimmed.toLowerCase() === 'viajero') {
+    return language === 'es' ? 'Viajero' : 'Traveler';
+  }
+  return trimmed;
+}
+
 export function formatDistanceKm(km: number): string {
   if (!Number.isFinite(km) || km <= 0) return '0 km';
   if (km >= 1000) {
@@ -135,72 +182,114 @@ export function formatDistanceKm(km: number): string {
   return `${Math.round(km * 10) / 10} km`;
 }
 
-/**
- * Best-effort IP geolocation via ipapi.co/json/ with a strict 2.5s timeout.
- * Never throws and never blocks initial rendering.
- */
-export async function detectApproxLocation(
-  timeoutMs = 2500,
-): Promise<ApproxLocation | null> {
+const GEO_CACHE_KEY = 'linkit_approx_loc_v1';
+
+async function fetchJsonWithTimeout<T>(url: string, timeoutMs: number): Promise<T | null> {
   if (typeof fetch !== 'function') {
     return null;
   }
-
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-
   try {
-    const response = await fetch('https://ipapi.co/json/', {
+    const response = await fetch(url, {
       method: 'GET',
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
       },
     });
-
     if (!response.ok) {
       return null;
     }
-
-    const data = (await response.json()) as {
-      city?: unknown;
-      country_name?: unknown;
-      country_code?: unknown;
-      latitude?: unknown;
-      longitude?: unknown;
-      error?: unknown;
-    };
-
-    if (data.error) {
-      return null;
-    }
-
-    const lat = Number(data.latitude);
-    const lng = Number(data.longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-      return null;
-    }
-
-    const city =
-      typeof data.city === 'string' && data.city.trim() ? data.city.trim() : 'Unknown';
-    const rawCode =
-      typeof data.country_code === 'string' ? normalizeCountryCode(data.country_code) : 'XX';
-    const countryCode = /^[A-Z]{2}$/.test(rawCode) ? rawCode : 'XX';
-    const country =
-      typeof data.country_name === 'string' && data.country_name.trim()
-        ? data.country_name.trim()
-        : countryName(countryCode, 'en');
-
-    return {
-      city,
-      country,
-      countryCode,
-      lat,
-      lng,
-    };
+    return (await response.json()) as T;
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+function parseApproxLocationPayload(data: {
+  city?: unknown;
+  country?: unknown;
+  country_name?: unknown;
+  country_code?: unknown;
+  latitude?: unknown;
+  longitude?: unknown;
+  error?: unknown;
+} | null): ApproxLocation | null {
+  if (!data || data.error) {
+    return null;
+  }
+
+  const lat = Number(data.latitude);
+  const lng = Number(data.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) {
+    return null;
+  }
+
+  const city =
+    typeof data.city === 'string' && data.city.trim() ? data.city.trim() : 'Unknown';
+  const rawCode =
+    typeof data.country_code === 'string' ? normalizeCountryCode(data.country_code) : 'XX';
+  const countryCode = /^[A-Z]{2}$/.test(rawCode) ? rawCode : 'XX';
+  const rawCountryName =
+    typeof data.country_name === 'string' && data.country_name.trim()
+      ? data.country_name.trim()
+      : typeof data.country === 'string' && data.country.trim()
+        ? data.country.trim()
+        : '';
+  const country = rawCountryName || countryName(countryCode, 'en');
+
+  return {
+    city,
+    country,
+    countryCode,
+    lat,
+    lng,
+  };
+}
+
+/**
+ * Best-effort IP geolocation via ipapi.co with geojs.io fallback and sessionStorage cache.
+ * Never throws and never blocks initial rendering.
+ */
+export async function detectApproxLocation(
+  timeoutMs = 2500,
+): Promise<ApproxLocation | null> {
+  if (typeof window !== 'undefined') {
+    try {
+      const cachedRaw = window.sessionStorage.getItem(GEO_CACHE_KEY);
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw) as ApproxLocation;
+        if (parsed && Number.isFinite(parsed.lat) && Number.isFinite(parsed.lng)) {
+          return parsed;
+        }
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+
+  const primary = parseApproxLocationPayload(
+    await fetchJsonWithTimeout<Record<string, unknown>>('https://ipapi.co/json/', timeoutMs),
+  );
+  const resolved =
+    primary ??
+    parseApproxLocationPayload(
+      await fetchJsonWithTimeout<Record<string, unknown>>(
+        'https://get.geojs.io/v1/ip/geo.json',
+        timeoutMs,
+      ),
+    );
+
+  if (resolved && typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(GEO_CACHE_KEY, JSON.stringify(resolved));
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+
+  return resolved;
 }

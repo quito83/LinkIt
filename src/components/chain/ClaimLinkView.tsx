@@ -24,7 +24,12 @@ import { MATERIAL_METADATA } from '@/config/gameConfig';
 import { useGame } from '@/context/GameContext';
 import { useI18n } from '@/i18n';
 import { playTap } from '@/lib/audio';
-import { countryFlagEmoji, formatDistanceKm } from '@/lib/geo';
+import {
+  countryFlagEmoji,
+  formatCityLabel,
+  formatCountryLabel,
+  formatDistanceKm,
+} from '@/lib/geo';
 import { hapticImpact } from '@/lib/native';
 import { isLinkUrgent } from '@/lib/og';
 import type { ChainDetail } from '@/types/game';
@@ -186,12 +191,18 @@ export function ClaimLinkView({ code, initialDetail }: ClaimLinkViewProps) {
   );
 
   const senderUsername =
-    currentHolder?.username || link.currentHolderUsername || 'traveler';
-  const senderCity = currentHolder?.city || link.currentHolderCity || 'Unknown';
-  const senderCountry =
-    currentHolder?.country || link.currentHolderCountry || 'World';
+    currentHolder?.username || link.currentHolderUsername || 'player';
+  const senderCity = formatCityLabel(
+    currentHolder?.city || link.currentHolderCity,
+    language,
+  );
   const senderCountryCode =
     currentHolder?.countryCode || link.currentHolderCountryCode || 'XX';
+  const senderCountry = formatCountryLabel(
+    currentHolder?.country || link.currentHolderCountry,
+    senderCountryCode,
+    language,
+  );
   const senderAvatar =
     currentHolder?.avatarUrl || link.currentHolderAvatarUrl || null;
 

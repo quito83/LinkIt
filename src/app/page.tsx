@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Clock, Flame, Globe2, Sparkles, Trophy, Zap } from 'lucide-react';
+import { Clock, Flame, Globe2, Loader2, Sparkles, Trophy, Zap } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PastelWorldMap } from '@/components/map/PastelWorldMap';
 import { TactileButton } from '@/components/ui/TactileButton';
@@ -11,6 +11,7 @@ import { getGameConfig } from '@/config/gameConfig';
 import { useGame } from '@/context/GameContext';
 import { useI18n } from '@/i18n';
 import { playTap } from '@/lib/audio';
+import { isUnknownLocationValue } from '@/lib/geo';
 import { hapticImpact } from '@/lib/native';
 
 type ChainFilter = 'all' | 'mine';
@@ -31,7 +32,7 @@ export default function HomePage() {
     nextSpawnSeconds,
     loading,
     openTray,
-    openAuthModal,
+    signInAsGuest,
     triggerSpawn,
   } = useGame();
   const { t, language } = useI18n();
@@ -40,6 +41,7 @@ export default function HomePage() {
   const [filter, setFilter] = useState<ChainFilter>('all');
   const [selectedChainId, setSelectedChainId] = useState<string | null>(null);
   const [spawning, setSpawning] = useState(false);
+  const [signingInGuest, setSigningInGuest] = useState(false);
 
   const visibleChains = useMemo(() => {
     if (filter === 'all' || !user) {
@@ -76,6 +78,54 @@ export default function HomePage() {
       ? `${t('home.haveLinks', { count: heldLinks.length })} (${t('home.tapToPass')})`
       : t('home.haveLinks', { count: heldLinks.length });
   }, [heldLinks.length, language, t]);
+
+  const cityCount = useMemo(() => {
+    const keys = new Set<string>();
+    for (const chain of visibleChains) {
+      const validPass = [...(chain.passes ?? [])]
+        .reverse()
+        .find(
+          (p) =>
+            typeof p.lat === 'number' &&
+            typeof p.lng === 'number' &&
+            !(p.lat === 0 && p.lng === 0),
+        );
+      if (validPass) {
+        keys.add(`${validPass.lat.toFixed(2)},${validPass.lng.toFixed(2)}`);
+      } else if (!isUnknownLocationValue(chain.currentHolderCity)) {
+        keys.add(chain.currentHolderCity!.trim().toLowerCase());
+      }
+    }
+    return keys.size;
+  }, [visibleChains]);
+
+  const activeChainsLabel = useMemo(() => {
+    const chainsText =
+      visibleChains.length === 1
+        ? t('home.activeChainsSingle')
+        : t('home.activeChainsMany', { count: visibleChains.length });
+    if (visibleChains.length > 0 && cityCount > 0) {
+      const citiesText =
+        cityCount === 1
+          ? t('home.citySingle')
+          : t('home.cityMany', { count: cityCount });
+      return t('home.activeChainsInCities', {
+        chains: chainsText,
+        cities: citiesText,
+      });
+    }
+    return chainsText;
+  }, [cityCount, t, visibleChains.length]);
+
+  const handleGuestQuickStart = async () => {
+    if (signingInGuest) return;
+    setSigningInGuest(true);
+    try {
+      await signInAsGuest();
+    } finally {
+      setSigningInGuest(false);
+    }
+  };
 
   const formattedCountdown =
     nowMs === 0 ? '--:--' : formatTimerMmSs(nextSpawnSeconds);
@@ -156,7 +206,7 @@ export default function HomePage() {
               {visibleChains.length}
             </span>
             <span className="hidden sm:inline font-label text-label-sm text-ink truncate">
-              {t('home.activeChainsPill', { count: visibleChains.length })}
+              {activeChainsLabel}
             </span>
           </div>
         </div>
@@ -177,9 +227,14 @@ export default function HomePage() {
               variant="coral"
               size="lg"
               fullWidth
-              onClick={() => openAuthModal()}
+              disabled={signingInGuest}
+              onClick={() => void handleGuestQuickStart()}
             >
-              <Sparkles className="w-5 h-5" aria-hidden="true" />
+              {signingInGuest ? (
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Sparkles className="w-5 h-5" aria-hidden="true" />
+              )}
               <span>{t('auth.guestButton')}</span>
             </TactileButton>
           ) : heldLinks.length > 0 ? (

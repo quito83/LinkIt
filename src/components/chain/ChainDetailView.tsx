@@ -29,7 +29,7 @@ import {
 import { useGame } from '@/context/GameContext';
 import { useI18n } from '@/i18n';
 import { playTap } from '@/lib/audio';
-import { countryFlagEmoji, formatDistanceKm } from '@/lib/geo';
+import { countryFlagEmoji, formatCityLabel, formatDistanceKm } from '@/lib/geo';
 import { hapticImpact } from '@/lib/native';
 import { buildChainCanonicalUrl, isLinkUrgent } from '@/lib/og';
 import type { ChainDetail, LinkPass } from '@/types/game';
@@ -431,7 +431,7 @@ export function ChainDetailView({ code, initialDetail }: ChainDetailViewProps) {
               <span className="font-title text-title-sm text-ink leading-snug">
                 {t('tray.createdBy', {
                   username: detail.creator?.username || link.creatorUsername || 'player',
-                  city: detail.creator?.city || link.creatorCity || 'World',
+                  city: formatCityLabel(detail.creator?.city || link.creatorCity, language),
                 })}
               </span>
               <span className="font-label text-label-sm text-ink-muted mt-0.5 leading-snug">
@@ -506,7 +506,7 @@ export function ChainDetailView({ code, initialDetail }: ChainDetailViewProps) {
                     <div className="flex flex-col min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-x-1.5 font-label text-label-sm sm:text-label-lg text-ink leading-snug">
                         <span>
-                          {pass.city}
+                          {formatCityLabel(pass.city, language)}
                           {pass.countryCode && pass.countryCode !== 'XX'
                             ? `, ${pass.countryCode}`
                             : ''}{' '}

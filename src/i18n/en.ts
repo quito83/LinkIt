@@ -26,6 +26,16 @@ export const en = {
     daysAgo: '{{count}}d ago',
     demoMode: 'Demo Mode',
     liveMode: 'Live',
+    unknownLocation: 'Unknown location',
+    globalLocation: 'Global',
+  },
+  pageTitles: {
+    home: 'LinkIt — Pass the link before it dies!',
+    leaderboard: 'Leaderboard | LinkIt',
+    friends: 'Friends | LinkIt',
+    profile: 'Profile | LinkIt',
+    chain: 'Chain | LinkIt',
+    claim: 'Catch Link | LinkIt',
   },
   nav: {
     map: 'Map',
@@ -54,6 +64,11 @@ export const en = {
     emptyTrayCountdown: 'New Link in {{time}}',
     spawnReady: 'Claim New Link!',
     activeChainsPill: '{{count}} active chains worldwide',
+    activeChainsSingle: '1 active chain',
+    activeChainsMany: '{{count}} active chains',
+    activeChainsInCities: '{{chains}} • {{cities}}',
+    citySingle: '1 city',
+    cityMany: '{{count}} cities',
     notifications: 'Notifications',
     markAllRead: 'Mark all read',
     noNotifications: 'No notifications yet. Pass a link to get started!',
@@ -113,6 +128,7 @@ export const en = {
     shareX: 'Share on X',
     rewardEarned: '+{{pts}} pts • +{{coins}} coins',
     distanceJump: '{{km}} km jump!',
+    sameCityPass: 'Same-city pass!',
     cardStats: 'LinkIt • #{{code}} ({{material}})\n⏱️ {{time}} left • 🌍 {{countries}} countries • 👥 {{people}} people\n{{url}}',
   },
   claim: {
@@ -249,6 +265,7 @@ export const en = {
     subtitle: 'Save your points, coins, streaks, and chains across devices.',
     guestTitle: 'Quick Play as Guest',
     guestButton: 'Continue as Guest',
+    signInButton: 'Sign In',
     googleButton: 'Continue with Google',
     magicLinkLabel: 'Or sign in with Magic Link',
     magicLinkPlaceholder: 'you@example.com',
@@ -276,6 +293,9 @@ export const en = {
     demoReset: 'Demo world reset to initial state.',
     profileSaved: 'Profile updated!',
     errorTitle: 'Oops!',
+  },
+  map: {
+    playersCount: '{{count}} players',
   },
 } as const;
 

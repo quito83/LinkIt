@@ -1002,8 +1002,23 @@ export function createDemoRepository(
         throw new Error('No other players available for random pass');
       }
 
-      const unvisited = others.filter((u) => !heldSet.has(u.id));
-      const pool = unvisited.length > 0 ? unvisited : others;
+      const rankCandidate = (u: UserProfile): number => {
+        const visited = heldSet.has(u.id) ? 1 : 0;
+        const missingCoords = u.lat === 0 && u.lng === 0 ? 1 : 0;
+        const sameCountry =
+          u.countryCode && user.countryCode && u.countryCode.toLowerCase() === user.countryCode.toLowerCase()
+            ? 1
+            : 0;
+        const sameArea = haversineKm(user.lat, user.lng, u.lat, u.lng) < 10 ? 1 : 0;
+        return visited * 8 + missingCoords * 4 + sameCountry * 2 + sameArea;
+      };
+
+      const scored = others.map((candidate) => ({
+        candidate,
+        tier: rankCandidate(candidate),
+      }));
+      const bestTier = Math.min(...scored.map((s) => s.tier));
+      const pool = scored.filter((s) => s.tier === bestTier).map((s) => s.candidate);
       const picked = pool[Math.floor(randomFn() * pool.length) % pool.length];
 
       return executePass(state, linkId, user.id, picked.id, 'random');

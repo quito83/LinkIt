@@ -28,6 +28,16 @@ export const es: TranslationDictionary = {
     daysAgo: 'hace {{count}}d',
     demoMode: 'Modo Demo',
     liveMode: 'En vivo',
+    unknownLocation: 'Sin ubicación',
+    globalLocation: 'Global',
+  },
+  pageTitles: {
+    home: 'LinkIt — ¡Pasá el eslabón antes de que se apague!',
+    leaderboard: 'Rankings | LinkIt',
+    friends: 'Amigos | LinkIt',
+    profile: 'Perfil | LinkIt',
+    chain: 'Cadena | LinkIt',
+    claim: 'Atrapar Eslabón | LinkIt',
   },
   nav: {
     map: 'Mapa',
@@ -56,6 +66,11 @@ export const es: TranslationDictionary = {
     emptyTrayCountdown: 'Nuevo eslabón en {{time}}',
     spawnReady: '¡Reclamar Eslabón!',
     activeChainsPill: '{{count}} cadenas activas en el mundo',
+    activeChainsSingle: '1 cadena activa',
+    activeChainsMany: '{{count}} cadenas activas',
+    activeChainsInCities: '{{chains}} • {{cities}}',
+    citySingle: '1 ciudad',
+    cityMany: '{{count}} ciudades',
     notifications: 'Notificaciones',
     markAllRead: 'Marcar leídas',
     noNotifications: 'Todavía no tenés notificaciones. ¡Pasá un eslabón para arrancar!',
@@ -115,6 +130,7 @@ export const es: TranslationDictionary = {
     shareX: 'Compartir en X',
     rewardEarned: '+{{pts}} pts • +{{coins}} monedas',
     distanceJump: '¡Salto de {{km}} km!',
+    sameCityPass: '¡Pase en la misma ciudad!',
     cardStats: 'LinkIt • #{{code}} ({{material}})\n⏱️ Quedan {{time}} • 🌍 {{countries}} países • 👥 {{people}} personas\n{{url}}',
   },
   claim: {
@@ -251,6 +267,7 @@ export const es: TranslationDictionary = {
     subtitle: 'Guardá tus puntos, monedas, rachas y cadenas en cualquier dispositivo.',
     guestTitle: 'Jugar rápido como invitado',
     guestButton: 'Continuar como Invitado',
+    signInButton: 'Entrar',
     googleButton: 'Continuar con Google',
     magicLinkLabel: 'O entrá con Magic Link por email',
     magicLinkPlaceholder: 'vos@ejemplo.com',
@@ -278,5 +295,8 @@ export const es: TranslationDictionary = {
     demoReset: 'Datos demo reiniciados al estado inicial.',
     profileSaved: '¡Perfil actualizado!',
     errorTitle: '¡Ups!',
+  },
+  map: {
+    playersCount: '{{count}} jugadores',
   },
 };

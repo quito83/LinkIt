@@ -857,8 +857,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const signInAsGuest = useCallback(
     async (profile?: GuestSignInInput): Promise<UserProfile> => {
+      let enrichedProfile = profile;
+      if (!enrichedProfile?.city || (enrichedProfile.lat === undefined && enrichedProfile.lng === undefined)) {
+        const approx = await detectApproxLocation(1200);
+        if (approx) {
+          enrichedProfile = {
+            ...enrichedProfile,
+            city: enrichedProfile?.city ?? approx.city,
+            country: enrichedProfile?.country ?? approx.country,
+            countryCode: enrichedProfile?.countryCode ?? approx.countryCode,
+            lat: enrichedProfile?.lat ?? approx.lat,
+            lng: enrichedProfile?.lng ?? approx.lng,
+          };
+        }
+      }
+
       try {
-        const signedIn = await repo.signInAsGuest(profile);
+        const signedIn = await repo.signInAsGuest(enrichedProfile);
         playSuccess(soundEnabled);
         setIsAuthModalOpen(false);
         await loadSnapshot(repo);
@@ -868,7 +883,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (repo.mode === 'supabase') {
           setForceDemoMode(true);
           setRepo(demoRepository);
-          const fallbackUser = await demoRepository.signInAsGuest(profile);
+          const fallbackUser = await demoRepository.signInAsGuest(enrichedProfile);
           setIsAuthModalOpen(false);
           await loadSnapshot(demoRepository);
           return fallbackUser;

@@ -31,7 +31,7 @@ import { DEFAULT_THREAD_COLOR_ID, getGameConfig, MATERIAL_METADATA } from '@/con
 import { useGame } from '@/context/GameContext';
 import { useI18n } from '@/i18n';
 import { playTap } from '@/lib/audio';
-import { countryFlagEmoji, formatDistanceKm } from '@/lib/geo';
+import { countryFlagEmoji, formatDistanceKm, isUnknownLocationValue } from '@/lib/geo';
 import { hapticImpact } from '@/lib/native';
 import type { GameLink, LinkPass } from '@/types/game';
 
@@ -164,6 +164,7 @@ interface HolderPinGroup {
   holderDisplayName: string;
   holderAvatarUrl?: string;
   holderId: string;
+  holderUsernames: string[];
   chains: GameLink[];
   hasMine: boolean;
   hasUrgent: boolean;
@@ -546,33 +547,67 @@ export function PastelWorldMap({
       const projected = baseProjection([lng!, lat!]);
       if (!projected) continue;
 
-      const groupKey = `${lat!.toFixed(2)},${lng!.toFixed(2)}:${chain.currentHolderId}`;
+      const groupKey = `${lat!.toFixed(2)},${lng!.toFixed(2)}`;
       const totalMs = (chain.durationHours + chain.bonusHours) * 3600_000;
       const remMs = nowMs > 0 ? Math.max(0, Date.parse(chain.expiresAt) - nowMs) : totalMs;
       const isUrgent =
         nowMs > 0 && totalMs > 0 && remMs / totalMs < cfg.lowTimeThresholdRatio;
       const isMine = Boolean(activeUserId && chain.currentHolderId === activeUserId);
 
+      const resolvedCity = !isUnknownLocationValue(chain.currentHolderCity)
+        ? chain.currentHolderCity!.trim()
+        : !isUnknownLocationValue(lastPass?.city)
+          ? lastPass!.city.trim()
+          : t('common.globalLocation');
+      const resolvedCountryCode =
+        chain.currentHolderCountryCode && chain.currentHolderCountryCode !== 'XX'
+          ? chain.currentHolderCountryCode
+          : lastPass?.countryCode && lastPass.countryCode !== 'XX'
+            ? lastPass.countryCode
+            : 'XX';
+      const holderUsername = chain.currentHolderUsername || lastPass?.toUsername || 'player';
+      const holderDisplayName =
+        chain.currentHolderDisplayName ||
+        lastPass?.toDisplayName ||
+        holderUsername ||
+        'Player';
+      const holderAvatarUrl = chain.currentHolderAvatarUrl || lastPass?.toAvatarUrl || undefined;
+
       const existing = groups.get(groupKey);
       if (existing) {
         existing.chains.push(chain);
         existing.hasMine = existing.hasMine || isMine;
         existing.hasUrgent = existing.hasUrgent || isUrgent;
+        if (!existing.holderUsernames.includes(holderUsername)) {
+          existing.holderUsernames.push(holderUsername);
+        }
+        if (isMine && existing.holderId !== activeUserId) {
+          existing.holderId = chain.currentHolderId;
+          existing.holderUsername = holderUsername;
+          existing.holderDisplayName = holderDisplayName;
+          existing.holderAvatarUrl = holderAvatarUrl;
+        }
+        if (
+          existing.city === t('common.globalLocation') &&
+          resolvedCity !== t('common.globalLocation')
+        ) {
+          existing.city = resolvedCity;
+        }
+        if (existing.countryCode === 'XX' && resolvedCountryCode !== 'XX') {
+          existing.countryCode = resolvedCountryCode;
+        }
       } else {
         groups.set(groupKey, {
           id: groupKey,
           bx: projected[0],
           by: projected[1],
-          city: chain.currentHolderCity || lastPass?.city || 'Global',
-          countryCode: chain.currentHolderCountryCode || lastPass?.countryCode || 'XX',
-          holderUsername: chain.currentHolderUsername || lastPass?.toUsername || 'player',
-          holderDisplayName:
-            chain.currentHolderDisplayName ||
-            lastPass?.toDisplayName ||
-            chain.currentHolderUsername ||
-            'Player',
-          holderAvatarUrl: chain.currentHolderAvatarUrl || lastPass?.toAvatarUrl || undefined,
+          city: resolvedCity,
+          countryCode: resolvedCountryCode,
+          holderUsername,
+          holderDisplayName,
+          holderAvatarUrl,
           holderId: chain.currentHolderId,
+          holderUsernames: [holderUsername],
           chains: [chain],
           hasMine: isMine,
           hasUrgent: isUrgent,
@@ -581,7 +616,7 @@ export function PastelWorldMap({
     }
 
     return Array.from(groups.values());
-  }, [activeUserId, cfg.lowTimeThresholdRatio, chains, nowMs, user]);
+  }, [activeUserId, cfg.lowTimeThresholdRatio, chains, nowMs, t, user]);
 
   const activePin = useMemo(
     () => pinGroups.find((p) => p.id === activePinId) ?? null,
@@ -1107,7 +1142,9 @@ export function PastelWorldMap({
                     {countryFlagEmoji(activePin.countryCode)} {activePin.city}
                   </p>
                   <p className="font-label text-label-sm text-ink-muted truncate">
-                    @{activePin.holderUsername}
+                    {activePin.holderUsernames.length > 1
+                      ? t('map.playersCount', { count: activePin.holderUsernames.length })
+                      : `@${activePin.holderUsername}`}
                   </p>
                 </div>
               </div>
@@ -1163,6 +1200,14 @@ export function PastelWorldMap({
                         </span>
                         <span>•</span>
                         <span>{formatDistanceKm(chain.totalDistanceKm)}</span>
+                        {activePin.holderUsernames.length > 1 && chain.currentHolderUsername && (
+                          <>
+                            <span>•</span>
+                            <span className="truncate max-w-[90px]">
+                              @{chain.currentHolderUsername}
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
 

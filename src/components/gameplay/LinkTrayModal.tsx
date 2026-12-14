@@ -32,7 +32,7 @@ import { DEFAULT_LINK_SKIN_ID, getGameConfig } from '@/config/gameConfig';
 import { useGame } from '@/context/GameContext';
 import { useI18n } from '@/i18n';
 import { playTap, playUrgentTick } from '@/lib/audio';
-import { countryFlagEmoji, formatDistanceKm } from '@/lib/geo';
+import { countryFlagEmoji, formatCityLabel, formatCountryLabel, formatDistanceKm } from '@/lib/geo';
 import type { GameLink, PassResult, ShareMode } from '@/types/game';
 
 interface ActiveShareDialog {
@@ -96,7 +96,7 @@ export function LinkTrayModal() {
     activateBoomerang,
     triggerSpawn,
   } = useGame();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const cfg = getGameConfig();
 
   const [selectedLinkId, setSelectedLinkId] = useState<string | null>(null);
@@ -318,7 +318,7 @@ export function LinkTrayModal() {
               transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
-              className="relative z-10 w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-warm-cream border border-border-soft shadow-card p-3.5 sm:p-5 pb-[max(0.875rem,env(safe-area-inset-bottom,0px))] sm:pb-5 flex flex-col gap-2.5 sm:gap-3.5"
+              className="relative z-10 w-full max-w-md max-h-[calc(100dvh-20px)] sm:max-h-[min(calc(100dvh-32px),720px)] overflow-hidden rounded-t-[28px] sm:rounded-[28px] bg-warm-cream border border-border-soft shadow-card flex flex-col"
             >
               {/* STATE 1: CELEBRATORY PASS RESULT */}
               {passResult ? (
@@ -326,7 +326,7 @@ export function LinkTrayModal() {
                   key="pass-success"
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="flex flex-col gap-3.5 sm:gap-4"
+                  className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom,16px))] sm:pb-5 flex flex-col gap-3.5 sm:gap-4"
                 >
                   <header className="flex items-center justify-between gap-2">
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-mint-pastel border border-mint-green px-3 py-1">
@@ -366,11 +366,16 @@ export function LinkTrayModal() {
                         {t('share.passSuccessSubtitle', {
                           code: passResult.link.shortCode,
                           username: passResult.targetUser.username,
-                          city: passResult.targetUser.city,
+                          city: formatCityLabel(passResult.targetUser.city, language),
                         })}
                       </p>
                       <p className="font-label text-label-sm text-ink mt-1">
-                        {passResult.targetUser.city}, {passResult.targetUser.country}
+                        {formatCityLabel(passResult.targetUser.city, language)},{' '}
+                        {formatCountryLabel(
+                          passResult.targetUser.country,
+                          passResult.targetUser.countryCode,
+                          language,
+                        )}
                       </p>
                     </div>
 
@@ -382,9 +387,11 @@ export function LinkTrayModal() {
                         })}
                       </Badge>
                       <Badge variant="ocean" className="px-3 py-1 text-sm">
-                        {t('share.distanceJump', {
-                          km: formatJumpNumber(passResult.distanceKm),
-                        })}
+                        {passResult.distanceKm < 0.5
+                          ? t('share.sameCityPass')
+                          : t('share.distanceJump', {
+                              km: formatJumpNumber(passResult.distanceKm),
+                            })}
                       </Badge>
                     </div>
 
@@ -454,7 +461,7 @@ export function LinkTrayModal() {
                 </motion.div>
               ) : !currentLink ? (
                 /* STATE 2: EMPTY TRAY */
-                <div className="flex flex-col gap-4">
+                <div className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom,16px))] sm:pb-5 flex flex-col gap-4">
                   <header className="flex items-center justify-between">
                     <span className="font-headline text-headline-md text-ink">
                       {t('tray.emptyTitle')}
@@ -507,7 +514,7 @@ export function LinkTrayModal() {
                 /* STATE 3: ACTIVE LINK CAROUSEL CARD */
                 <>
                   {/* Top Header: Back/Close, #shortCode Title, Carousel Dots & Quick Share */}
-                  <header className="w-full flex items-center justify-between gap-2">
+                  <header className="shrink-0 w-full flex items-center justify-between gap-2 px-3.5 pt-3 pb-1.5 sm:px-5 sm:pt-4 sm:pb-2">
                     <button
                       type="button"
                       onClick={closeTray}
@@ -581,6 +588,8 @@ export function LinkTrayModal() {
                     </div>
                   </header>
 
+                  {/* Scrollable Middle Body */}
+                  <div className="flex-1 min-h-0 overflow-y-auto px-3.5 sm:px-5 py-1 flex flex-col gap-2 sm:gap-2.5">
                   {/* Center Jewel / Urgent Card with Prev/Next Carousel Arrows */}
                   <div className="relative">
                     {heldLinks.length > 1 && (
@@ -684,7 +693,7 @@ export function LinkTrayModal() {
                           <span className="font-body text-[12px] sm:text-body-sm text-ink leading-snug">
                             {t('tray.createdBy', {
                               username: currentLink.creatorUsername || 'player',
-                              city: currentLink.creatorCity || 'Earth',
+                              city: formatCityLabel(currentLink.creatorCity, language),
                             })}
                           </span>
                         </div>
@@ -734,7 +743,7 @@ export function LinkTrayModal() {
                       <span className="font-label text-[11px] sm:text-label-sm text-ink-muted">
                         {t('tray.addOns')}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-yellow-tint border border-butter-yellow/70 px-2.5 py-0.5 font-mono text-[11px] sm:text-mono-sm text-ink">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-yellow-tint border border-butter-yellow/70 px-2.5 py-0.5 font-label text-label-sm tabular-nums text-ink">
                         <Coins className="w-3.5 h-3.5 text-yellow-lip" aria-hidden="true" />
                         <span>
                           {userCoins} {t('common.coins')}
@@ -835,9 +844,10 @@ export function LinkTrayModal() {
                       </div>
                     )}
                   </section>
+                  </div>
 
                   {/* Primary 3D Action Buttons */}
-                  <footer className="w-full flex flex-col gap-2 pt-0.5">
+                  <footer className="shrink-0 w-full flex flex-col gap-2 px-3.5 sm:px-5 pt-2 pb-[max(1rem,env(safe-area-inset-bottom,16px))] sm:pt-2.5 sm:pb-4 bg-warm-cream border-t border-border-soft/60">
                     <TactileButton
                       type="button"
                       variant="mint"

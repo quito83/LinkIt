@@ -1,12 +1,41 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { GameProvider } from '@/context/GameContext';
+import { useI18n } from '@/i18n';
 import { I18nProvider } from '@/i18n/I18nContext';
+
+function DocumentTitleSync() {
+  const pathname = usePathname();
+  const { language, t } = useI18n();
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    let nextTitle = t('pageTitles.home');
+    if (pathname.startsWith('/leaderboard')) {
+      nextTitle = t('pageTitles.leaderboard');
+    } else if (pathname.startsWith('/friends')) {
+      nextTitle = t('pageTitles.friends');
+    } else if (pathname.startsWith('/profile')) {
+      nextTitle = t('pageTitles.profile');
+    } else if (pathname.startsWith('/chain/')) {
+      const code = pathname.split('/')[2] ?? '';
+      nextTitle = code ? `${t('chain.title', { code })} | LinkIt` : t('pageTitles.chain');
+    } else if (pathname.startsWith('/claim/')) {
+      const code = pathname.split('/')[2] ?? '';
+      nextTitle = code ? `${t('claim.title', { code })} | LinkIt` : t('pageTitles.claim');
+    }
+    document.title = nextTitle;
+  }, [language, pathname, t]);
+
+  return null;
+}
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <I18nProvider>
+      <DocumentTitleSync />
       <GameProvider>{children}</GameProvider>
     </I18nProvider>
   );

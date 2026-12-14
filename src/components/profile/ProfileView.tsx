@@ -36,6 +36,9 @@ import { useI18n } from '@/i18n';
 import {
   countryFlagEmoji,
   detectApproxLocation,
+  formatCityLabel,
+  formatCountryLabel,
+  formatDisplayName,
   formatDistanceKm,
 } from '@/lib/geo';
 import type { CosmeticItem, MaterialType } from '@/types/game';
@@ -338,11 +341,12 @@ export function ProfileView() {
 
               <div className="flex flex-col items-center gap-0.5">
                 <h2 className="font-headline text-headline-md text-ink">
-                  {user.displayName}
+                  {formatDisplayName(user.displayName, language)}
                 </h2>
                 <p className="font-body text-body-sm text-ink-muted">
-                  @{user.username} • {countryFlagEmoji(user.countryCode)} {user.city},{' '}
-                  {user.country}
+                  @{user.username} • {countryFlagEmoji(user.countryCode)}{' '}
+                  {formatCityLabel(user.city, language)},{' '}
+                  {formatCountryLabel(user.country, user.countryCode, language)}
                 </p>
               </div>
 

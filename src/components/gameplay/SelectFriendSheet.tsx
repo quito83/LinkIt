@@ -21,7 +21,7 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { getGameConfig } from '@/config/gameConfig';
 import { useGame } from '@/context/GameContext';
 import { useI18n } from '@/i18n';
-import { countryFlagEmoji } from '@/lib/geo';
+import { countryFlagEmoji, formatCityLabel, formatDisplayName } from '@/lib/geo';
 import type { GameLink, PassResult, ShareMode } from '@/types/game';
 
 export interface SelectFriendSheetProps {
@@ -42,7 +42,7 @@ export function SelectFriendSheet({
   onOpenShare,
 }: SelectFriendSheetProps) {
   const { friends, passToFriend, createInviteClaim, nowMs } = useGame();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const cfg = getGameConfig();
 
   const [query, setQuery] = useState('');
@@ -297,7 +297,7 @@ export function SelectFriendSheet({
                             <div className="flex flex-col min-w-0 gap-0.5">
                               <div className="flex items-center gap-1.5 min-w-0">
                                 <span className="font-title text-title-sm text-ink truncate">
-                                  {friend.displayName}
+                                  {formatDisplayName(friend.displayName, language)}
                                 </span>
                                 <span className="font-label text-label-sm text-ink-muted truncate">
                                   @{friend.username}
@@ -310,7 +310,10 @@ export function SelectFriendSheet({
                                     {countryFlagEmoji(friend.countryCode)}
                                   </span>
                                   <span className="truncate">
-                                    {friend.city}, {friend.countryCode}
+                                    {formatCityLabel(friend.city, language)}
+                                    {friend.countryCode && friend.countryCode !== 'XX'
+                                      ? `, ${friend.countryCode}`
+                                      : ''}
                                   </span>
                                 </span>
 

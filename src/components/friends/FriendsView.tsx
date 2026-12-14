@@ -20,7 +20,7 @@ import {
 import { getGameConfig, MATERIAL_METADATA } from '@/config/gameConfig';
 import { useGame } from '@/context/GameContext';
 import { useI18n } from '@/i18n';
-import { countryFlagEmoji } from '@/lib/geo';
+import { countryFlagEmoji, formatCityLabel, formatDisplayName } from '@/lib/geo';
 import { canUseNativeShare, copyToClipboard, nativeShare } from '@/lib/native';
 import type { Friendship, GameLink, UserProfile } from '@/types/game';
 import { AppShell } from '@/components/layout/AppShell';
@@ -445,7 +445,7 @@ export function FriendsView() {
                           <div className="flex flex-col min-w-0 gap-0.5">
                             <div className="flex items-center gap-x-1.5 flex-wrap">
                               <span className="font-title text-title-sm text-ink leading-snug">
-                                {f.friend.displayName}
+                                {formatDisplayName(f.friend.displayName, language)}
                               </span>
                               <span className="font-label text-label-sm text-ink-muted leading-snug">
                                 @{f.friend.username}
@@ -454,7 +454,7 @@ export function FriendsView() {
 
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="font-label text-label-sm text-ink-muted leading-snug">
-                                {flag} {f.friend.city}
+                                {flag} {formatCityLabel(f.friend.city, language)}
                               </span>
                               {f.streakCount > 0 ? (
                                 <Badge variant="yellow" className="text-[11px] py-0.5 px-2">
@@ -678,10 +678,10 @@ export function FriendsView() {
                         />
                         <div className="flex flex-col min-w-0">
                           <span className="font-title text-title-sm text-ink leading-snug">
-                            {candidate.displayName}
+                            {formatDisplayName(candidate.displayName, language)}
                           </span>
                           <span className="font-label text-label-sm text-ink-muted leading-snug break-words">
-                            {flag} @{candidate.username} • {candidate.city}
+                            {flag} @{candidate.username} • {formatCityLabel(candidate.city, language)}
                           </span>
                         </div>
                       </div>

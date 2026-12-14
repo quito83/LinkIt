@@ -10,6 +10,82 @@ import { useGame } from '@/context/GameContext';
 import { useI18n } from '@/i18n';
 import { playTap } from '@/lib/audio';
 import { hapticImpact } from '@/lib/native';
+import type { GameNotification, Language } from '@/types/game';
+
+function localizeNotification(
+  notif: GameNotification,
+  language: Language,
+  t: (key: string, vars?: Record<string, string | number>) => string,
+): { title: string; body: string } {
+  if (language !== 'es') {
+    return { title: notif.title, body: notif.body };
+  }
+
+  let title = notif.title;
+  let body = notif.body;
+
+  // Title patterns
+  let m = title.match(/^Your first link #([A-Z0-9-]+) appeared!$/i);
+  if (m) {
+    title = `¡Apareció tu primer eslabón #${m[1]}!`;
+  } else if ((m = title.match(/^New (\w+) link #([A-Z0-9-]+)!$/i))) {
+    const mat = t(`materials.${m[1].toLowerCase()}`);
+    title = `¡Nuevo eslabón de ${mat} #${m[2]}!`;
+  } else if ((m = title.match(/^Incoming link #([A-Z0-9-]+)!$/i))) {
+    title = `¡Eslabón entrante #${m[1]}!`;
+  } else if ((m = title.match(/^Link #([A-Z0-9-]+) burned out!$/i))) {
+    title = `¡El eslabón #${m[1]} se apagó!`;
+  } else if ((m = title.match(/^Bad pass: #([A-Z0-9-]+) died$/i))) {
+    title = `Mal pase: #${m[1]} se apagó`;
+  } else if ((m = title.match(/^Boomerang saved #([A-Z0-9-]+)!$/i))) {
+    title = `¡Boomerang salvó #${m[1]}!`;
+  } else if ((m = title.match(/^New friend request from @(.+)$/i))) {
+    title = `Nueva solicitud de amistad de @${m[1]}`;
+  } else if ((m = title.match(/^@(.+) accepted your (?:friend )?request!$/i))) {
+    title = `¡@${m[1]} aceptó tu solicitud de amistad!`;
+  } else if ((m = title.match(/^@(.+) claimed #([A-Z0-9-]+)!$/i))) {
+    title = `¡@${m[1]} atrapó #${m[2]}!`;
+  } else if ((m = title.match(/^Someone cheered #([A-Z0-9-]+)!$/i))) {
+    title = `¡Alguien alentó #${m[1]}!`;
+  } else if ((m = title.match(/^Boop! @(.+) nudged you!$/i))) {
+    title = `¡Toque! @${m[1]} te llamó`;
+  }
+
+  // Body patterns
+  let bm = body.match(/^Pass this (\w+) link before the timer hits zero\.$/i);
+  if (bm) {
+    const mat = t(`materials.${bm[1].toLowerCase()}`);
+    body = `Pasá este eslabón de ${mat} antes de que el reloj llegue a cero.`;
+  } else if ((bm = body.match(/^A fresh (\d+)h link just spawned in your inbox\.$/i))) {
+    body = `Acaba de aparecer un nuevo eslabón de ${bm[1]}h en tu bandeja.`;
+  } else if ((bm = body.match(/^@(\S+) passed you a (\w+) link from (.+)\.$/i))) {
+    const mat = t(`materials.${bm[2].toLowerCase()}`);
+    const cityText = bm[3] === 'Unknown' ? 'Sin ubicación' : bm[3];
+    body = `@${bm[1]} te pasó un eslabón de ${mat} desde ${cityText}.`;
+  } else if ((bm = body.match(/^The timer reached zero in your hands \(([^)]+)\)\.$/i))) {
+    body = `El reloj llegó a cero en tus manos (${bm[1]}).`;
+  } else if ((bm = body.match(/^The player you passed #([A-Z0-9-]+) to let it expire \(([^)]+)\)\.$/i))) {
+    body = `El jugador al que le pasaste #${bm[1]} lo dejó apagar (${bm[2]}).`;
+  } else if ((bm = body.match(/^@(\S+) ran out of time, so #([A-Z0-9-]+) bounced back to you with \+(\d+)h!$/i))) {
+    body = `A @${bm[1]} se le acabó el tiempo, así que #${bm[2]} volvió a tus manos con +${bm[3]}h.`;
+  } else if ((bm = body.match(/^(.+) \(([^)]+)\) wants to link up!$/i))) {
+    const cityText = bm[2] === 'Unknown' ? 'Sin ubicación' : bm[2];
+    const nameText = bm[1] === 'Traveler' ? 'Viajero' : bm[1];
+    body = `${nameText} (${cityText}) quiere sumarse a tus amigos.`;
+  } else if ((bm = body.match(/^Your invite worked! You earned \+(\d+) pts and \+(\d+) coins\.$/i))) {
+    body = `¡Tu invitación funcionó! Ganaste +${bm[1]} pts y +${bm[2]} monedas.`;
+  } else if ((bm = body.match(/^@(\S+) cheered your active chain \((\d+) total cheers\)\.$/i))) {
+    body = `@${bm[1]} alentó tu cadena activa (${bm[2]} alientos en total).`;
+  } else if ((bm = body.match(/^Open LinkIt and pass a link to keep your (\d+)-day streak alive!$/i))) {
+    body = `Abrí LinkIt y pasá un eslabón para mantener viva tu racha de ${bm[1]} días.`;
+  } else if (/^You can now pass links back and forth to build a streak\.$/i.test(body)) {
+    body = 'Ya pueden pasarse eslabones para sumar racha diaria.';
+  } else if (/^Send them a link to start your daily streak\.$/i.test(body)) {
+    body = 'Mandale un eslabón para empezar su racha diaria.';
+  }
+
+  return { title, body };
+}
 
 function formatRelativeTime(
   isoDate: string,
@@ -38,7 +114,7 @@ export function TopHeaderPill() {
     markNotificationRead,
     markAllNotificationsRead,
   } = useGame();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
 
   const [notifOpen, setNotifOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -72,7 +148,11 @@ export function TopHeaderPill() {
   const toggleNotifs = () => {
     playTap();
     void hapticImpact('light');
-    setNotifOpen((prev) => !prev);
+    const willOpen = !notifOpen;
+    setNotifOpen(willOpen);
+    if (willOpen && unreadCount > 0) {
+      void markAllNotificationsRead();
+    }
   };
 
   return (
@@ -195,7 +275,7 @@ export function TopHeaderPill() {
               {!user ? (
                 <>
                   <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span className="whitespace-nowrap">{t('common.appName')}</span>
+                  <span className="whitespace-nowrap">{t('auth.signInButton')}</span>
                 </>
               ) : (
                 <>
@@ -251,67 +331,70 @@ export function TopHeaderPill() {
                   </p>
                 </div>
               ) : (
-                sortedNotifications.slice(0, 12).map((notif) => (
-                  <div
-                    key={notif.id}
-                    onClick={() => {
-                      if (!notif.read) void markNotificationRead(notif.id);
-                    }}
-                    className={[
-                      'px-4 py-3 flex flex-col gap-1 transition-colors cursor-pointer',
-                      notif.read ? 'bg-surface-card' : 'bg-coral-tint/35',
-                    ].join(' ')}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        {!notif.read && (
-                          <span className="w-2 h-2 rounded-full bg-soft-coral shrink-0" />
-                        )}
-                        <p className="font-title text-label-lg text-ink truncate">
-                          {notif.title}
-                        </p>
+                sortedNotifications.slice(0, 12).map((notif) => {
+                  const localized = localizeNotification(notif, language, t);
+                  return (
+                    <div
+                      key={notif.id}
+                      onClick={() => {
+                        if (!notif.read) void markNotificationRead(notif.id);
+                      }}
+                      className={[
+                        'px-4 py-3 flex flex-col gap-1 transition-colors cursor-pointer',
+                        notif.read ? 'bg-surface-card' : 'bg-coral-tint/35',
+                      ].join(' ')}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {!notif.read && (
+                            <span className="w-2 h-2 rounded-full bg-soft-coral shrink-0" />
+                          )}
+                          <p className="font-title text-label-lg text-ink truncate">
+                            {localized.title}
+                          </p>
+                        </div>
+                        <span className="font-label text-[11px] text-ink-muted shrink-0 tabular-nums">
+                          {formatRelativeTime(notif.createdAt, nowMs, t)}
+                        </span>
                       </div>
-                      <span className="font-label text-[11px] text-ink-muted shrink-0 tabular-nums">
-                        {formatRelativeTime(notif.createdAt, nowMs, t)}
-                      </span>
-                    </div>
 
-                    <p className="font-body text-label-sm text-ink-muted">
-                      {notif.body}
-                    </p>
+                      <p className="font-body text-label-sm text-ink-muted">
+                        {localized.body}
+                      </p>
 
-                    <div className="flex items-center gap-2 mt-1">
-                      {notif.linkCode && (
-                        <Link
-                          href={`/chain/${notif.linkCode}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            playTap();
-                            if (!notif.read) void markNotificationRead(notif.id);
-                            setNotifOpen(false);
-                          }}
-                          className="inline-flex"
-                        >
-                          <Badge variant="coral">{t('home.viewChain')}</Badge>
-                        </Link>
-                      )}
-                      {notif.type === 'friend_request' && (
-                        <Link
-                          href="/friends"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            playTap();
-                            if (!notif.read) void markNotificationRead(notif.id);
-                            setNotifOpen(false);
-                          }}
-                          className="inline-flex"
-                        >
-                          <Badge variant="mint">{t('nav.friends')}</Badge>
-                        </Link>
-                      )}
+                      <div className="flex items-center gap-2 mt-1">
+                        {notif.linkCode && (
+                          <Link
+                            href={`/chain/${notif.linkCode}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              playTap();
+                              if (!notif.read) void markNotificationRead(notif.id);
+                              setNotifOpen(false);
+                            }}
+                            className="inline-flex"
+                          >
+                            <Badge variant="coral">{t('home.viewChain')}</Badge>
+                          </Link>
+                        )}
+                        {notif.type === 'friend_request' && (
+                          <Link
+                            href="/friends"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              playTap();
+                              if (!notif.read) void markNotificationRead(notif.id);
+                              setNotifOpen(false);
+                            }}
+                            className="inline-flex"
+                          >
+                            <Badge variant="mint">{t('nav.friends')}</Badge>
+                          </Link>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </motion.div>

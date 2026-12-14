@@ -86,9 +86,9 @@ const SIZE_CLASSES: Record<'sm' | 'md' | 'lg', { box: string; img: string; halo:
     halo: 'w-28 h-28',
   },
   md: {
-    box: 'w-44 h-44',
-    img: 'w-40 h-40',
-    halo: 'w-44 h-44',
+    box: 'w-32 h-32 sm:w-40 sm:h-40 [@media(max-height:700px)]:w-24 [@media(max-height:700px)]:h-24',
+    img: 'w-28 h-28 sm:w-36 sm:h-36 [@media(max-height:700px)]:w-20 [@media(max-height:700px)]:h-20',
+    halo: 'w-32 h-32 sm:w-40 sm:h-40 [@media(max-height:700px)]:w-24 [@media(max-height:700px)]:h-24',
   },
   lg: {
     box: 'w-52 h-52',

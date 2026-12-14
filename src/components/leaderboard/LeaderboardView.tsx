@@ -15,9 +15,16 @@ import { MATERIAL_METADATA } from '@/config/gameConfig';
 import { useGame } from '@/context/GameContext';
 import { useI18n } from '@/i18n';
 import { playTap } from '@/lib/audio';
-import { countryFlagEmoji, formatDistanceKm } from '@/lib/geo';
+import {
+  countryFlagEmoji,
+  formatCityLabel,
+  formatCountryLabel,
+  formatDisplayName,
+  formatDistanceKm,
+} from '@/lib/geo';
 import { hapticImpact } from '@/lib/native';
 import type {
+  Language,
   LeaderboardCategory,
   LeaderboardEntry,
   LeaderboardScope,
@@ -141,7 +148,7 @@ export function LeaderboardView() {
             {user?.countryCode && (
               <Badge variant="subtle" className="shrink-0">
                 <span>{userCountryFlag}</span>
-                <span>{user.country}</span>
+                <span>{formatCountryLabel(user.country, user.countryCode, language)}</span>
               </Badge>
             )}
           </div>
@@ -311,6 +318,7 @@ export function LeaderboardView() {
                   metricText={second ? formatMetric(second) : ''}
                   isSelf={Boolean(second && user && second.userId === user.id)}
                   youLabel={language === 'es' ? 'Vos' : 'You'}
+                  language={language}
                 />
 
                 {/* #1 Center Elevated */}
@@ -320,6 +328,7 @@ export function LeaderboardView() {
                   metricText={first ? formatMetric(first) : ''}
                   isSelf={Boolean(first && user && first.userId === user.id)}
                   youLabel={language === 'es' ? 'Vos' : 'You'}
+                  language={language}
                 />
 
                 {/* #3 Right */}
@@ -329,6 +338,7 @@ export function LeaderboardView() {
                   metricText={third ? formatMetric(third) : ''}
                   isSelf={Boolean(third && user && third.userId === user.id)}
                   youLabel={language === 'es' ? 'Vos' : 'You'}
+                  language={language}
                 />
               </div>
             </section>
@@ -425,7 +435,7 @@ export function LeaderboardView() {
                         <div className="flex flex-col min-w-0">
                           <div className="flex items-center gap-1.5">
                             <span className="font-title text-title-sm text-ink truncate">
-                              {entry.displayName}
+                              {formatDisplayName(entry.displayName, language)}
                             </span>
                             {isSelf && (
                               <Badge variant="coral" className="text-[10px] py-0 px-1.5">
@@ -434,7 +444,7 @@ export function LeaderboardView() {
                             )}
                           </div>
                           <span className="font-label text-label-sm text-ink-muted truncate">
-                            {flag} @{entry.username} • {entry.city}
+                            {flag} @{entry.username} • {formatCityLabel(entry.city, language)}
                           </span>
                         </div>
                       </div>
@@ -469,12 +479,14 @@ function PodiumColumn({
   metricText,
   isSelf,
   youLabel,
+  language,
 }: {
   entry: LeaderboardEntry | null;
   place: 1 | 2 | 3;
   metricText: string;
   isSelf: boolean;
   youLabel: string;
+  language: Language;
 }) {
   if (!entry) {
     return <div className="min-h-[84px]" aria-hidden="true" />;
@@ -514,7 +526,7 @@ function PodiumColumn({
         />
         <span
           className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-surface-card border border-border-soft flex items-center justify-center text-[11px] shadow-sm"
-          title={entry.country}
+          title={formatCountryLabel(entry.country, entry.countryCode, language)}
         >
           {flag}
         </span>
