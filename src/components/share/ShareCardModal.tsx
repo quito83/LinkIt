@@ -426,15 +426,15 @@ export function ShareCardModal({
 
             {/* Generated Map PNG Preview (Wordle-style social card) */}
             {cardImage ? (
-              <div className="rounded-xl overflow-hidden border-2 border-border-soft border-b-4 bg-surface-card shadow-sm">
+              <div className="shrink-0 rounded-xl overflow-hidden border-2 border-border-soft border-b-4 bg-surface-card shadow-sm">
                 <img
                   src={cardImage.dataUrl}
                   alt={`${t('common.appName')} #${resolvedLink.shortCode}`}
-                  className="w-full h-auto block aspect-[4/3] object-cover"
+                  className="w-full h-auto block"
                 />
               </div>
             ) : renderingImage ? (
-              <div className="rounded-xl border-2 border-border-soft bg-surface-card aspect-[4/3] flex flex-col items-center justify-center gap-2 text-ink-muted">
+              <div className="shrink-0 rounded-xl border-2 border-border-soft bg-surface-card aspect-[4/3] flex flex-col items-center justify-center gap-2 text-ink-muted">
                 <Loader2 className="w-6 h-6 animate-spin text-soft-coral" aria-hidden="true" />
                 <span className="font-label text-label-sm">
                   {t('share.generatingImage')}
@@ -637,7 +637,11 @@ export function ShareCardModal({
             </div>
 
             {/* Direct Platform Shortcuts: Native Share + WhatsApp + X */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div
+              className={`shrink-0 grid gap-2 ${
+                supportsNativeShare ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'
+              }`}
+            >
               {supportsNativeShare && (
                 <TactileButton
                   type="button"

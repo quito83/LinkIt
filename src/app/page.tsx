@@ -44,8 +44,11 @@ export default function HomePage() {
   const [signingInGuest, setSigningInGuest] = useState(false);
 
   const visibleChains = useMemo(() => {
-    if (filter === 'all' || !user) {
+    if (filter === 'all') {
       return activeChains;
+    }
+    if (!user) {
+      return [];
     }
     return activeChains.filter(
       (chain) =>

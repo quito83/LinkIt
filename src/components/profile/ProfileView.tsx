@@ -776,7 +776,7 @@ export function ProfileView() {
                     variant="coral"
                     size="sm"
                     fullWidth
-                    onClick={openTutorial}
+                    onClick={() => openTutorial()}
                   >
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
                     <span>{t('profile.viewTutorial')}</span>

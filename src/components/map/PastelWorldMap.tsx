@@ -1139,7 +1139,7 @@ export function PastelWorldMap({
         </button>
         <button
           type="button"
-          onClick={openTutorial}
+          onClick={() => openTutorial()}
           aria-label={t('home.openTutorial')}
           title={t('home.openTutorial')}
           className="w-10 h-10 rounded-full bg-surface-card text-ink border-b-4 border-border-soft shadow-pill flex items-center justify-center hover:bg-warm-cream active:translate-y-0.5 active:border-b-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"

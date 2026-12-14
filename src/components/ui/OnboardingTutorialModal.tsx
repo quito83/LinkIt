@@ -48,7 +48,7 @@ export function OnboardingTutorialModal() {
     try {
       const seen = window.localStorage.getItem(TUTORIAL_SEEN_KEY);
       if (seen !== 'true') {
-        openTutorial();
+        openTutorial(true);
       }
     } catch {
       // Ignore storage access errors

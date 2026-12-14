@@ -85,7 +85,7 @@ export interface GameContextValue {
   openAuthModal: () => void;
   closeAuthModal: () => void;
   isTutorialOpen: boolean;
-  openTutorial: () => void;
+  openTutorial: (silent?: boolean) => void;
   closeTutorial: () => void;
   soundEnabled: boolean;
   hapticsEnabled: boolean;
@@ -310,9 +310,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     })();
   }, [repo, user]);
 
-  // Periodic expiration & spawn checks every 30s
+  // Periodic expiration & spawn checks every 30s (only run authenticated RPCs when signed in or in demo)
   useEffect(() => {
     if (loading) return;
+    if (repo.mode === 'supabase' && !user) return;
     const lifecycleTimer = window.setInterval(() => {
       void (async () => {
         try {
@@ -458,9 +459,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setIsAuthModalOpen(false);
   }, []);
 
-  const openTutorial = useCallback(() => {
-    playTap(soundEnabled);
-    void hapticImpact('light', hapticsEnabled);
+  const openTutorial = useCallback((silent = false) => {
+    if (silent !== true) {
+      playTap(soundEnabled);
+      void hapticImpact('light', hapticsEnabled);
+    }
     setIsTutorialOpen(true);
   }, [hapticsEnabled, soundEnabled]);
 
