@@ -6,8 +6,10 @@ import {
   Check,
   Clock,
   Copy,
+  Download,
   ExternalLink,
   Globe,
+  Loader2,
   MapPin,
   MessageCircle,
   Share2,
@@ -21,13 +23,18 @@ import { getGameConfig, MATERIAL_METADATA } from '@/config/gameConfig';
 import { useGame } from '@/context/GameContext';
 import { useI18n } from '@/i18n';
 import { playSuccess, playTap } from '@/lib/audio';
-import { countryFlagEmoji, formatDistanceKm } from '@/lib/geo';
+import { countryFlagEmoji, formatCityLabel, formatDistanceKm } from '@/lib/geo';
 import {
+  canShareFiles,
   canUseNativeShare,
   copyToClipboard,
   hapticNotification,
   nativeShare,
 } from '@/lib/native';
+import {
+  generateShareCardImage,
+  type GeneratedShareCard,
+} from '@/lib/shareCardImage';
 import type { GameLink, PassResult, ShareMode } from '@/types/game';
 
 export interface ShareCardModalProps {
@@ -104,10 +111,14 @@ export function ShareCardModal({
 
   const [copiedCard, setCopiedCard] = useState(false);
   const [copiedUrlOnly, setCopiedUrlOnly] = useState(false);
+  const [downloadedImage, setDownloadedImage] = useState(false);
   const [supportsNativeShare, setSupportsNativeShare] = useState(false);
+  const [cardImage, setCardImage] = useState<GeneratedShareCard | null>(null);
+  const [renderingImage, setRenderingImage] = useState(false);
 
   const cardTimerRef = useRef<number | null>(null);
   const urlTimerRef = useRef<number | null>(null);
+  const downloadTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -124,6 +135,8 @@ export function ShareCardModal({
     if (!open) {
       setCopiedCard(false);
       setCopiedUrlOnly(false);
+      setDownloadedImage(false);
+      setCardImage(null);
     }
   }, [open]);
 
@@ -131,6 +144,7 @@ export function ShareCardModal({
     return () => {
       if (cardTimerRef.current !== null) window.clearTimeout(cardTimerRef.current);
       if (urlTimerRef.current !== null) window.clearTimeout(urlTimerRef.current);
+      if (downloadTimerRef.current !== null) window.clearTimeout(downloadTimerRef.current);
     };
   }, []);
 
@@ -181,23 +195,39 @@ export function ShareCardModal({
       ? formatRemainingHMS(resolvedLink.expiresAt, nowMs)
       : t('chain.expired');
 
+  const hopBlockCount = resolvedLink
+    ? Math.min(Math.max(1, resolvedLink.uniqueHoldersCount), 8)
+    : 1;
+  const extraHops = resolvedLink ? Math.max(0, resolvedLink.uniqueHoldersCount - 8) : 0;
+
+  const wordleTrailEmojis = useMemo(() => {
+    if (!resolvedLink) return '';
+    const trail = Array.from({ length: hopBlockCount }, (_, idx) => {
+      if (idx === hopBlockCount - 1) {
+        return isAlive ? '🔥' : '💥';
+      }
+      return idx % 2 === 0 ? '🟩' : '🟨';
+    }).join('');
+    return extraHops > 0 ? `${trail} +${extraHops}` : trail;
+  }, [extraHops, hopBlockCount, isAlive, resolvedLink]);
+
   const cardText = resolvedLink
     ? isAlive
-      ? t('share.cardStats', {
+      ? `${wordleTrailEmojis}\n${t('share.cardStats', {
           code: resolvedLink.shortCode,
           material: materialName,
           time: formattedTime,
           countries: resolvedLink.uniqueCountriesCount,
           people: resolvedLink.uniqueHoldersCount,
           url: canonicalUrl,
-        })
-      : `${t('common.appName')} • #${resolvedLink.shortCode} (${materialName})\n${t('chain.dead')} • 🌍 ${resolvedLink.uniqueCountriesCount} ${t('common.countries')} • 👥 ${resolvedLink.uniqueHoldersCount} ${t('common.people')}\n${canonicalUrl}`
+        })}`
+      : `${wordleTrailEmojis}\n${t('common.appName')} • #${resolvedLink.shortCode} (${materialName})\n${t('chain.dead')} • 🌍 ${resolvedLink.uniqueCountriesCount} ${t('common.countries')} • 👥 ${resolvedLink.uniqueHoldersCount} ${t('common.people')}\n${canonicalUrl}`
     : '';
 
   const xShareText = resolvedLink
     ? isAlive
-      ? `${t('common.appName')} • #${resolvedLink.shortCode} (${materialName}) — ⏱️ ${formattedTime} • 🌍 ${resolvedLink.uniqueCountriesCount} ${t('common.countries')} • 👥 ${resolvedLink.uniqueHoldersCount} ${t('common.people')}`
-      : `${t('common.appName')} • #${resolvedLink.shortCode} (${materialName}) — 🌍 ${resolvedLink.uniqueCountriesCount} ${t('common.countries')} • 👥 ${resolvedLink.uniqueHoldersCount} ${t('common.people')}`
+      ? `${wordleTrailEmojis} ${t('common.appName')} • #${resolvedLink.shortCode} (${materialName}) — ⏱️ ${formattedTime} • 🌍 ${resolvedLink.uniqueCountriesCount} ${t('common.countries')} • 👥 ${resolvedLink.uniqueHoldersCount} ${t('common.people')}`
+      : `${wordleTrailEmojis} ${t('common.appName')} • #${resolvedLink.shortCode} (${materialName}) — 🌍 ${resolvedLink.uniqueCountriesCount} ${t('common.countries')} • 👥 ${resolvedLink.uniqueHoldersCount} ${t('common.people')}`
     : '';
 
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(cardText)}`;
@@ -217,16 +247,38 @@ export function ShareCardModal({
       ? t('share.passSuccessSubtitle', {
           code: resolvedLink.shortCode,
           username: passResult.targetUser.username,
-          city: passResult.targetUser.city,
+          city: formatCityLabel(passResult.targetUser.city, language),
         })
       : mode === 'invite'
         ? t('share.inviteSubheading')
         : t('share.chainSubheading');
 
-  const hopBlockCount = resolvedLink
-    ? Math.min(Math.max(1, resolvedLink.uniqueHoldersCount), 8)
-    : 1;
-  const extraHops = resolvedLink ? Math.max(0, resolvedLink.uniqueHoldersCount - 8) : 0;
+  // Generate crisp Wordle-style map PNG when modal opens
+  useEffect(() => {
+    if (!open || !resolvedLink) return;
+    let active = true;
+    setRenderingImage(true);
+    void generateShareCardImage({
+      link: resolvedLink,
+      language,
+      canonicalUrl,
+      formattedTime,
+      isAlive,
+      isUrgent,
+      materialLabel: materialMeta.label[language] ?? materialName,
+    })
+      .then((generated) => {
+        if (active) setCardImage(generated);
+      })
+      .finally(() => {
+        if (active) setRenderingImage(false);
+      });
+    return () => {
+      active = false;
+    };
+    // Only re-render when modal opens, link changes, or language changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, resolvedLink?.id, resolvedLink?.uniqueHoldersCount, language, canonicalUrl]);
 
   const handleCopyCard = async () => {
     const ok = await copyToClipboard(cardText);
@@ -257,12 +309,32 @@ export function ShareCardModal({
   const handleNativeShare = async () => {
     if (!resolvedLink) return;
     playTap(soundEnabled);
+    const filesToShare =
+      cardImage && canShareFiles([cardImage.file]) ? [cardImage.file] : undefined;
     await nativeShare({
       title: `${t('common.appName')} #${resolvedLink.shortCode}`,
-      text: xShareText,
+      text: `${xShareText}\n${canonicalUrl}`,
       url: canonicalUrl,
       dialogTitle: heading,
+      files: filesToShare,
     });
+  };
+
+  const handleDownloadImage = () => {
+    if (!cardImage || !resolvedLink) return;
+    playSuccess(soundEnabled);
+    void hapticNotification('success', hapticsEnabled);
+    const a = document.createElement('a');
+    a.href = cardImage.dataUrl;
+    a.download = `linkit-${resolvedLink.shortCode.toLowerCase()}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setDownloadedImage(true);
+    if (downloadTimerRef.current !== null) window.clearTimeout(downloadTimerRef.current);
+    downloadTimerRef.current = window.setTimeout(() => {
+      setDownloadedImage(false);
+    }, 2000);
   };
 
   return (
@@ -290,7 +362,7 @@ export function ShareCardModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
             transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-            className="relative z-10 w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-warm-cream border border-border-soft shadow-card p-4 sm:p-5 pb-safe flex flex-col gap-4"
+            className="relative z-10 w-full max-w-md max-h-[calc(100dvh-20px)] sm:max-h-[min(calc(100dvh-32px),720px)] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-warm-cream border border-border-soft shadow-card p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom,16px))] flex flex-col gap-3.5"
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-3">
@@ -330,12 +402,15 @@ export function ShareCardModal({
                   </span>
                   <div className="min-w-0">
                     <div className="font-title text-title-sm text-ink truncate">
-                      @{passResult.targetUser.username} • {passResult.targetUser.city}
+                      @{passResult.targetUser.username} •{' '}
+                      {formatCityLabel(passResult.targetUser.city, language)}
                     </div>
                     <div className="font-label text-label-sm text-light-secondary">
-                      {t('share.distanceJump', {
-                        km: formatJumpNumber(passResult.distanceKm),
-                      })}
+                      {passResult.distanceKm < 0.5
+                        ? t('share.sameCityPass')
+                        : t('share.distanceJump', {
+                            km: formatJumpNumber(passResult.distanceKm),
+                          })}
                     </div>
                   </div>
                 </div>
@@ -348,6 +423,24 @@ export function ShareCardModal({
                 </Badge>
               </div>
             )}
+
+            {/* Generated Map PNG Preview (Wordle-style social card) */}
+            {cardImage ? (
+              <div className="rounded-xl overflow-hidden border-2 border-border-soft border-b-4 bg-surface-card shadow-sm">
+                <img
+                  src={cardImage.dataUrl}
+                  alt={`${t('common.appName')} #${resolvedLink.shortCode}`}
+                  className="w-full h-auto block aspect-[4/3] object-cover"
+                />
+              </div>
+            ) : renderingImage ? (
+              <div className="rounded-xl border-2 border-border-soft bg-surface-card aspect-[4/3] flex flex-col items-center justify-center gap-2 text-ink-muted">
+                <Loader2 className="w-6 h-6 animate-spin text-soft-coral" aria-hidden="true" />
+                <span className="font-label text-label-sm">
+                  {t('share.generatingImage')}
+                </span>
+              </div>
+            ) : null}
 
             {/* Wordle-Style Compact Shareable Visual Card */}
             <section
@@ -495,12 +588,12 @@ export function ShareCardModal({
               </div>
             </section>
 
-            {/* Primary 1-Click Copy Button with aria-live confirmation */}
-            <div aria-live="polite">
+            {/* Primary Actions: Copy Text + Download Map Image */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" aria-live="polite">
               <TactileButton
                 type="button"
                 variant={copiedCard ? 'mint' : 'coral'}
-                size="lg"
+                size="md"
                 fullWidth
                 sound={false}
                 onClick={handleCopyCard}
@@ -508,13 +601,36 @@ export function ShareCardModal({
               >
                 {copiedCard ? (
                   <>
-                    <Check className="w-5 h-5 shrink-0" aria-hidden="true" />
+                    <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{t('share.copied')}</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-5 h-5 shrink-0" aria-hidden="true" />
+                    <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{t('share.copyLink')}</span>
+                  </>
+                )}
+              </TactileButton>
+
+              <TactileButton
+                type="button"
+                variant={downloadedImage ? 'mint' : 'yellow'}
+                size="md"
+                fullWidth
+                sound={false}
+                disabled={!cardImage}
+                onClick={handleDownloadImage}
+                className="flex items-center justify-center gap-2"
+              >
+                {downloadedImage ? (
+                  <>
+                    <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{t('share.imageDownloaded')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{t('share.downloadImage')}</span>
                   </>
                 )}
               </TactileButton>
@@ -525,13 +641,17 @@ export function ShareCardModal({
               {supportsNativeShare && (
                 <TactileButton
                   type="button"
-                  variant="yellow"
+                  variant="cream"
                   size="md"
                   onClick={handleNativeShare}
                   className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5"
                 >
                   <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{t('share.shareNative')}</span>
+                  <span>
+                    {cardImage && canShareFiles([cardImage.file])
+                      ? t('share.shareImage')
+                      : t('share.shareNative')}
+                  </span>
                 </TactileButton>
               )}
 

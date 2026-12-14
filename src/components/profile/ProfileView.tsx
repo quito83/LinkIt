@@ -97,6 +97,7 @@ export function ProfileView() {
     equipCosmetic,
     updateProfile,
     openAuthModal,
+    openTutorial,
     signInAsGuest,
     signOut,
     resetDemo,
@@ -770,6 +771,17 @@ export function ProfileView() {
 
               {rulesOpen && (
                 <div className="px-4 pb-4 pt-1 border-t border-border-soft flex flex-col gap-3 text-body-sm font-body text-ink">
+                  <TactileButton
+                    type="button"
+                    variant="coral"
+                    size="sm"
+                    fullWidth
+                    onClick={openTutorial}
+                  >
+                    <Sparkles className="w-4 h-4" aria-hidden="true" />
+                    <span>{t('profile.viewTutorial')}</span>
+                  </TactileButton>
+
                   {/* Scoring & Coins */}
                   <div className="bg-warm-cream rounded-lg p-3 border border-border-soft flex flex-col gap-1.5">
                     <h3 className="font-title text-title-sm text-ink">

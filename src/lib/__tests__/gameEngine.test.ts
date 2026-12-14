@@ -544,3 +544,73 @@ describe('Bilingual i18n Dictionaries', () => {
   });
 });
 
+describe('Country ISO Mapping & Map Highlighting', () => {
+  it('maps world-atlas numeric IDs to alpha-2 codes and highlights only active chain countries', async () => {
+    const { feature } = await import('topojson-client');
+    const worldAtlas = (await import('world-atlas/countries-110m.json')).default;
+    const {
+      ALPHA2_TO_NUMERIC,
+      NUMERIC_TO_ALPHA2,
+      resolveHighlightedCountryFeatureIds,
+    } = await import('@/lib/countryIso');
+
+    expect(NUMERIC_TO_ALPHA2['032']).toBe('AR');
+    expect(ALPHA2_TO_NUMERIC.AR).toBe('032');
+    expect(ALPHA2_TO_NUMERIC.US).toBe('840');
+    expect(ALPHA2_TO_NUMERIC.JP).toBe('392');
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const raw = feature(worldAtlas as any, (worldAtlas as any).objects.countries);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const features = (raw as any).features.filter((f: any) => String(f.id ?? '') !== '010');
+
+    const repo = createDemoRepository(undefined, { disableStorage: true });
+    const allChains = await repo.getActiveChains();
+    const myChains = allChains.filter(
+      (c) =>
+        c.currentHolderId === DEMO_CURRENT_USER_ID ||
+        c.creatorId === DEMO_CURRENT_USER_ID ||
+        c.previousHolderId === DEMO_CURRENT_USER_ID ||
+        c.passes?.some(
+          (p) => p.toUserId === DEMO_CURRENT_USER_ID || p.fromUserId === DEMO_CURRENT_USER_ID,
+        ),
+    );
+
+    const allHighlighted = resolveHighlightedCountryFeatureIds(features, allChains);
+    const myHighlighted = resolveHighlightedCountryFeatureIds(features, myChains);
+
+    // All active chains visit AR, US, JP, etc.
+    expect(allHighlighted.has('032')).toBe(true);
+    expect(allHighlighted.has('840')).toBe(true);
+    expect(allHighlighted.size).toBeGreaterThanOrEqual(myHighlighted.size);
+
+    // Single chain with unknown countryCode ('XX') should still highlight via coordinate geoContains fallback (Argentina)
+    const coordFallbackSet = resolveHighlightedCountryFeatureIds(features, [
+      {
+        ...allChains[0],
+        creatorCountryCode: 'XX',
+        currentHolderCountryCode: 'XX',
+        passes: [
+          {
+            id: 'p-ba',
+            linkId: allChains[0].id,
+            fromUserId: null,
+            toUserId: DEMO_CURRENT_USER_ID,
+            passType: 'spawn',
+            city: 'Buenos Aires',
+            country: 'Unknown',
+            countryCode: 'XX',
+            lat: -34.61315,
+            lng: -58.37723,
+            distanceKm: 0,
+            passedAt: new Date().toISOString(),
+          },
+        ],
+      },
+    ]);
+    expect(coordFallbackSet.has('032')).toBe(true);
+    expect(coordFallbackSet.size).toBe(1);
+  });
+});
+
+

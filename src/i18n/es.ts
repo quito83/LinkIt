@@ -78,6 +78,7 @@ export const es: TranslationDictionary = {
     filterAll: 'Todas',
     filterMine: 'Mis Cadenas',
     resetView: 'Centrar Mapa',
+    openTutorial: 'Cómo Jugar',
   },
   tray: {
     title: 'Eslabón Activo #{{code}}',
@@ -101,6 +102,16 @@ export const es: TranslationDictionary = {
     bonusApplied: '+{{hours}}h extra cargadas para el próximo pase',
     notEnoughCoins: 'Faltan {{cost}} monedas',
     selectLinkTab: 'Eslabón {{index}} de {{total}}',
+    addOnsHelpLabel: 'Explicar mejoras tácticas',
+    addOnsExtendHelp: '+{{hours}}h ({{cost}} monedas): suma +{{hours}}h ahora y carga +{{hours}}h extra para el próximo pase.',
+    addOnsBoomerangHelp: 'Boomerang ({{cost}} monedas): si el próximo jugador lo deja vencer, rebota de vuelta a vos con +{{hours}}h.',
+    materialExplain: {
+      wood: 'Madera dura 1h por pase — ¡es el más rápido y frenético! Pasalo antes de que el reloj llegue a cero.',
+      iron: 'Hierro dura 4h por pase — ritmo ágil con margen para elegir bien el pase.',
+      platinum: 'Platino dura 6h por pase — ideal para cruzar zonas horarias.',
+      gold: 'Oro dura 12h por pase — seguro para saltos internacionales largos.',
+      diamond: 'Diamante dura 24h por pase — eslabón épico pensado para viajes largos por el mundo.',
+    },
   },
   selectFriend: {
     title: 'Pasar a un Amigo',
@@ -126,6 +137,10 @@ export const es: TranslationDictionary = {
     copyLink: 'Copiar link',
     copied: '¡Copiado!',
     shareNative: 'Compartir',
+    shareImage: 'Compartir Imagen',
+    downloadImage: 'Descargar Imagen',
+    imageDownloaded: '¡Imagen guardada!',
+    generatingImage: 'Generando tarjeta del mapa...',
     shareWhatsapp: 'WhatsApp',
     shareX: 'Compartir en X',
     rewardEarned: '+{{pts}} pts • +{{coins}} monedas',
@@ -257,6 +272,7 @@ export const es: TranslationDictionary = {
     statusOn: 'ACTIVO',
     statusOff: 'INACTIVO',
     language: 'Idioma',
+    viewTutorial: 'Ver Tutorial (3 pasos)',
     resetDemo: 'Reiniciar Datos Demo',
     signOut: 'Cerrar Sesión',
     signInSave: 'Iniciar Sesión / Sincronizar',
@@ -298,5 +314,36 @@ export const es: TranslationDictionary = {
   },
   map: {
     playersCount: '{{count}} jugadores',
+  },
+  tutorial: {
+    skip: 'Saltar',
+    next: 'Siguiente',
+    back: 'Atrás',
+    play: '¡A jugar!',
+    stepCounter: 'Paso {{step}} de {{total}}',
+    step1Title: '¿Qué es un eslabón?',
+    step1Body:
+      'Un eslabón es una chispita viva que viaja de jugador en jugador por el mundo. Cada pase suma puntos, monedas, kilómetros reales y enciende nuevos países en el mapa.',
+    step1RarityTitle: 'Material y velocidad del reloj',
+    step1RarityDesc:
+      'Cada eslabón tiene un material que define cuánto dura cada pase: por ejemplo, Madera (1h • Frenético) se apaga rápido, mientras que Diamante (24h) te da un día entero.',
+    step2Title: '¡Pasalo antes de que muera!',
+    step2Body:
+      'Si el reloj llega a 00:00:00 en tus manos, la cadena muere ({{penalty}} pts). Podés usar monedas en Mejoras Tácticas antes de pasarlo:',
+    step2ExtendTitle: '+{{hours}} Horas ({{cost}} monedas)',
+    step2ExtendBody:
+      'Suma +{{hours}}h al reloj actual y además deja +{{hours}}h extra cargadas para el próximo pase.',
+    step2BoomerangTitle: 'Escudo Boomerang ({{cost}} monedas)',
+    step2BoomerangBody:
+      'Seguro anti-muerte: si la persona a quien se lo pasás no responde a tiempo, el eslabón rebota de vuelta a tus manos con +{{hours}}h.',
+    step3Title: '¿Cómo se pasa?',
+    step3Body:
+      'Tocá tu eslabón activo y elegí quién recibe la chispita antes de que se termine el tiempo:',
+    step3FriendTitle: 'Pasar a un Amigo / WhatsApp (+{{pts}} pts)',
+    step3FriendBody:
+      'La opción segura: pasalo a amigos para sumar racha diaria, o mandá un link directo para que cualquiera lo atrape aunque no tenga cuenta.',
+    step3RandomTitle: 'Random Global (+{{pts}} pts • ¡Riesgo!)',
+    step3RandomBody:
+      'Lo envía a un jugador aleatorio del mundo para sumar muchos km y países nuevos — ¡pero es riesgoso si justo está desconectado!',
   },
 };

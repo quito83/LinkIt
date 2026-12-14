@@ -12,6 +12,7 @@ import {
   Coins,
   Compass,
   Globe,
+  HelpCircle,
   Hourglass,
   Loader2,
   MapPin,
@@ -108,6 +109,7 @@ export function LinkTrayModal() {
   const [armingBoomerang, setArmingBoomerang] = useState(false);
   const [passingRandom, setPassingRandom] = useState(false);
   const [spawning, setSpawning] = useState(false);
+  const [addOnsHelpOpen, setAddOnsHelpOpen] = useState(false);
 
   const urgentSoundPlayedForRef = useRef<Set<string>>(new Set());
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -126,6 +128,7 @@ export function LinkTrayModal() {
       setExtending(false);
       setArmingBoomerang(false);
       setPassingRandom(false);
+      setAddOnsHelpOpen(false);
       urgentSoundPlayedForRef.current.clear();
       return;
     }
@@ -740,9 +743,20 @@ export function LinkTrayModal() {
                   {/* Tactical Add-ons Section (100% dynamic from getGameConfig()) */}
                   <section aria-label={t('tray.addOns')} className="w-full flex flex-col gap-1.5">
                     <div className="flex items-center justify-between px-1">
-                      <span className="font-label text-[11px] sm:text-label-sm text-ink-muted">
-                        {t('tray.addOns')}
-                      </span>
+                      <div className="inline-flex items-center gap-1.5">
+                        <span className="font-label text-[11px] sm:text-label-sm text-ink-muted">
+                          {t('tray.addOns')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setAddOnsHelpOpen((prev) => !prev)}
+                          aria-label={t('tray.addOnsHelpLabel')}
+                          aria-expanded={addOnsHelpOpen}
+                          className="w-5 h-5 rounded-full bg-surface-card border border-border-soft text-ink-muted hover:text-ink flex items-center justify-center transition-colors"
+                        >
+                          <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
                       <span className="inline-flex items-center gap-1 rounded-full bg-yellow-tint border border-butter-yellow/70 px-2.5 py-0.5 font-label text-label-sm tabular-nums text-ink">
                         <Coins className="w-3.5 h-3.5 text-yellow-lip" aria-hidden="true" />
                         <span>
@@ -826,7 +840,25 @@ export function LinkTrayModal() {
                       </button>
                     </div>
 
-                    {/* Subtle Add-on Status Hints */}
+                    {/* Subtle Add-on Status Hints & Help Explainer */}
+                    {addOnsHelpOpen && (
+                      <div className="rounded-lg bg-surface-card border border-border-soft px-3 py-2 flex flex-col gap-1 text-[11px] leading-snug text-ink-muted font-body">
+                        <p>
+                          •{' '}
+                          {t('tray.addOnsExtendHelp', {
+                            hours: cfg.addons.lifeExtensionHours,
+                            cost: cfg.addons.lifeExtensionCostCoins,
+                          })}
+                        </p>
+                        <p>
+                          •{' '}
+                          {t('tray.addOnsBoomerangHelp', {
+                            cost: cfg.addons.boomerangCostCoins,
+                            hours: cfg.addons.boomerangReturnHours,
+                          })}
+                        </p>
+                      </div>
+                    )}
                     {(currentLink.bonusHours > 0 || currentLink.hasBoomerang) && (
                       <div className="flex flex-col items-center gap-0.5 text-center px-2 leading-tight">
                         {currentLink.bonusHours > 0 && (

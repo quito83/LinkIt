@@ -76,6 +76,7 @@ export const en = {
     filterAll: 'All Chains',
     filterMine: 'My Chains',
     resetView: 'Center Map',
+    openTutorial: 'How to Play',
   },
   tray: {
     title: 'Active Link #{{code}}',
@@ -99,6 +100,16 @@ export const en = {
     bonusApplied: '+{{hours}}h bonus queued for next pass',
     notEnoughCoins: 'Need {{cost}} coins',
     selectLinkTab: 'Link {{index}} of {{total}}',
+    addOnsHelpLabel: 'Explain tactical add-ons',
+    addOnsExtendHelp: '+{{hours}}h ({{cost}} coins): adds +{{hours}}h now and queues +{{hours}}h for the next pass.',
+    addOnsBoomerangHelp: 'Boomerang ({{cost}} coins): if the next player lets it expire, it bounces back to you with +{{hours}}h.',
+    materialExplain: {
+      wood: 'Wood lasts 1h per hop — the fastest & riskiest link! Pass it quickly before the clock hits zero.',
+      iron: 'Iron lasts 4h per hop — brisk pace with room to pick a great pass.',
+      platinum: 'Platinum lasts 6h per hop — balanced for crossing time zones.',
+      gold: 'Gold lasts 12h per hop — safe enough for overnight international hops.',
+      diamond: 'Diamond lasts 24h per hop — rare epic link built for huge global journeys.',
+    },
   },
   selectFriend: {
     title: 'Pass to a Friend',
@@ -124,6 +135,10 @@ export const en = {
     copyLink: 'Copy Link',
     copied: 'Copied!',
     shareNative: 'Share',
+    shareImage: 'Share Map Image',
+    downloadImage: 'Download Image',
+    imageDownloaded: 'Image saved!',
+    generatingImage: 'Rendering map card...',
     shareWhatsapp: 'WhatsApp',
     shareX: 'Share on X',
     rewardEarned: '+{{pts}} pts • +{{coins}} coins',
@@ -255,6 +270,7 @@ export const en = {
     statusOn: 'ON',
     statusOff: 'OFF',
     language: 'Language',
+    viewTutorial: 'View Tutorial (3 steps)',
     resetDemo: 'Reset Demo Data',
     signOut: 'Sign Out',
     signInSave: 'Sign In / Sync Account',
@@ -296,6 +312,37 @@ export const en = {
   },
   map: {
     playersCount: '{{count}} players',
+  },
+  tutorial: {
+    skip: 'Skip',
+    next: 'Next',
+    back: 'Back',
+    play: "Let's Play!",
+    stepCounter: 'Step {{step}} of {{total}}',
+    step1Title: 'What is a Link?',
+    step1Body:
+      'A Link is a glowing spark traveling from player to player across the world. Every pass earns you points, coins, real km, and lights up new countries on the map!',
+    step1RarityTitle: 'Material & Timer Speed',
+    step1RarityDesc:
+      'Each link spawns with a material that sets its countdown per hop — e.g. Wood (1h • Fast) runs out quickly, while Diamond (24h) gives you a full day.',
+    step2Title: 'Beat the Clock!',
+    step2Body:
+      'If a Link hits 00:00:00 in your hands, the chain dies ({{penalty}} pts). Use coins on Tactical Add-ons before passing:',
+    step2ExtendTitle: '+{{hours}} Hours ({{cost}} coins)',
+    step2ExtendBody:
+      'Adds +{{hours}}h to the current timer AND queues +{{hours}}h extra for the next player.',
+    step2BoomerangTitle: 'Boomerang Shield ({{cost}} coins)',
+    step2BoomerangBody:
+      'Safety net: if the player you pass it to lets it expire, it bounces back to you with +{{hours}}h instead of dying.',
+    step3Title: 'How to Pass It',
+    step3Body:
+      'Tap your active Link and pick who gets the spark next before time runs out:',
+    step3FriendTitle: 'Pass to a Friend / WhatsApp (+{{pts}} pts)',
+    step3FriendBody:
+      'Safest move! Send to friends to build daily streaks, or share a direct invite link so anyone can catch it.',
+    step3RandomTitle: 'Global Random (+{{pts}} pts • Risk!)',
+    step3RandomBody:
+      'Sends the Link to a random player around the globe for huge km and new countries — risky if they are offline!',
   },
 } as const;
 

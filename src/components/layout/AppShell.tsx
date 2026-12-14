@@ -5,6 +5,7 @@ import { LinkTrayModal } from '@/components/gameplay/LinkTrayModal';
 import { BottomNavDock } from '@/components/layout/BottomNavDock';
 import { TopHeaderPill } from '@/components/layout/TopHeaderPill';
 import { AuthModal } from '@/components/ui/AuthModal';
+import { OnboardingTutorialModal } from '@/components/ui/OnboardingTutorialModal';
 import { ToastLayer } from '@/components/ui/ToastLayer';
 
 export interface AppShellProps {
@@ -36,6 +37,7 @@ export function AppShell({ children, fullBleed = false }: AppShellProps) {
         <ToastLayer />
         <AuthModal />
         <LinkTrayModal />
+        <OnboardingTutorialModal />
       </div>
     );
   }
@@ -64,6 +66,7 @@ export function AppShell({ children, fullBleed = false }: AppShellProps) {
       <ToastLayer />
       <AuthModal />
       <LinkTrayModal />
+      <OnboardingTutorialModal />
     </div>
   );
 }

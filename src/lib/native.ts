@@ -112,6 +112,20 @@ export interface NativeShareOptions {
   text?: string;
   url?: string;
   dialogTitle?: string;
+  files?: File[];
+}
+
+export function canShareFiles(files: File[]): boolean {
+  if (typeof navigator === 'undefined' || files.length === 0) return false;
+  try {
+    return (
+      typeof navigator.share === 'function' &&
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files })
+    );
+  } catch {
+    return false;
+  }
 }
 
 export async function canUseNativeShare(): Promise<boolean> {
@@ -145,6 +159,20 @@ export async function nativeShare(options: NativeShareOptions): Promise<boolean>
     }
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      if (
+        options.files &&
+        options.files.length > 0 &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: options.files })
+      ) {
+        await navigator.share({
+          files: options.files,
+          title: options.title,
+          text: options.text,
+        });
+        return true;
+      }
+
       await navigator.share({
         title: options.title,
         text: options.text,

@@ -1,7 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Clock, ShieldCheck, Sparkles } from 'lucide-react';
+import { Clock, HelpCircle, ShieldCheck, Sparkles } from 'lucide-react';
 import {
   DEFAULT_LINK_SKIN_ID,
   MATERIAL_METADATA,
@@ -107,6 +108,7 @@ export function LinkMaterialArtwork({
   className = '',
 }: LinkMaterialArtworkProps) {
   const { language, t } = useI18n();
+  const [explainOpen, setExplainOpen] = useState(false);
   const meta = MATERIAL_METADATA[material] ?? MATERIAL_METADATA.wood;
   const skinCosmetic = skinId ? getCosmeticById(skinId) : undefined;
 
@@ -255,8 +257,11 @@ export function LinkMaterialArtwork({
 
       {/* Material rarity badge + optional custom skin badge */}
       <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 border border-border-soft/80 font-label text-label-sm shadow-sm ${meta.badgeBgClass} ${meta.badgeTextClass}`}
+        <button
+          type="button"
+          onClick={() => setExplainOpen((prev) => !prev)}
+          aria-expanded={explainOpen}
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 border border-border-soft/80 font-label text-label-sm shadow-sm hover:brightness-95 transition-all ${meta.badgeBgClass} ${meta.badgeTextClass}`}
         >
           <span
             className="w-2 h-2 rounded-full shrink-0"
@@ -264,7 +269,8 @@ export function LinkMaterialArtwork({
             aria-hidden="true"
           />
           <span>{t(`materials.rarity.${material}`)}</span>
-        </span>
+          <HelpCircle className="w-3.5 h-3.5 opacity-75 shrink-0" aria-hidden="true" />
+        </button>
 
         {hasCustomSkin && skinCosmetic && (
           <span className="inline-flex items-center gap-1 rounded-full bg-surface-card border border-border-soft px-2.5 py-1 font-label text-[11px] leading-4 text-ink-muted shadow-sm">
@@ -273,6 +279,12 @@ export function LinkMaterialArtwork({
           </span>
         )}
       </div>
+
+      {explainOpen && (
+        <p className="mt-1.5 max-w-xs rounded-lg bg-warm-cream border border-border-soft px-2.5 py-1.5 font-body text-[11px] leading-snug text-ink-muted text-center">
+          {t(`tray.materialExplain.${material}`)}
+        </p>
+      )}
     </div>
   );
 }

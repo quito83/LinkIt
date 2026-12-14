@@ -56,6 +56,7 @@ import type {
 const SOUND_PREF_KEY = 'linkit_sound_enabled';
 const HAPTICS_PREF_KEY = 'linkit_haptics_enabled';
 const ALERTS_PREF_KEY = 'linkit_chain_alerts_enabled';
+export const TUTORIAL_SEEN_KEY = 'linkit_tutorial_seen_v1';
 
 export interface GameToast {
   id: string;
@@ -83,6 +84,9 @@ export interface GameContextValue {
   isAuthModalOpen: boolean;
   openAuthModal: () => void;
   closeAuthModal: () => void;
+  isTutorialOpen: boolean;
+  openTutorial: () => void;
+  closeTutorial: () => void;
   soundEnabled: boolean;
   hapticsEnabled: boolean;
   chainAlertsEnabled: boolean;
@@ -144,6 +148,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [isTrayOpen, setIsTrayOpen] = useState<boolean>(false);
   const [activeTrayLinkId, setActiveTrayLinkId] = useState<string | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  const [isTutorialOpen, setIsTutorialOpen] = useState<boolean>(false);
 
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [hapticsEnabled, setHapticsEnabled] = useState<boolean>(true);
@@ -451,6 +456,21 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const closeAuthModal = useCallback(() => {
     setIsAuthModalOpen(false);
+  }, []);
+
+  const openTutorial = useCallback(() => {
+    playTap(soundEnabled);
+    void hapticImpact('light', hapticsEnabled);
+    setIsTutorialOpen(true);
+  }, [hapticsEnabled, soundEnabled]);
+
+  const closeTutorial = useCallback(() => {
+    setIsTutorialOpen(false);
+    try {
+      window.localStorage.setItem(TUTORIAL_SEEN_KEY, 'true');
+    } catch {
+      // Ignore storage write errors
+    }
   }, []);
 
   const toggleSound = useCallback(() => {
@@ -960,6 +980,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       isAuthModalOpen,
       openAuthModal,
       closeAuthModal,
+      isTutorialOpen,
+      openTutorial,
+      closeTutorial,
       soundEnabled,
       hapticsEnabled,
       chainAlertsEnabled,
@@ -1014,6 +1037,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       isAuthModalOpen,
       openAuthModal,
       closeAuthModal,
+      isTutorialOpen,
+      openTutorial,
+      closeTutorial,
       soundEnabled,
       hapticsEnabled,
       chainAlertsEnabled,

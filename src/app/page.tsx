@@ -148,6 +148,7 @@ export default function HomePage() {
       {/* Full-Screen Interactive Pastel World Map */}
       <PastelWorldMap
         chains={visibleChains}
+        filterMode={filter}
         currentUserId={user?.id ?? null}
         equippedThreadColor={user?.equippedThreadColor}
         selectedChainId={selectedChainId}

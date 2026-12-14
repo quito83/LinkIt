@@ -6,6 +6,10 @@ import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-110m.json';
 import { DEFAULT_THREAD_COLOR_ID } from '@/config/gameConfig';
+import {
+  getCountryFeatureKey,
+  resolveHighlightedCountryFeatureIdsFromPasses,
+} from '@/lib/countryIso';
 import type { LinkPass } from '@/types/game';
 
 const MINI_W = 600;
@@ -145,13 +149,18 @@ export function MiniRouteMap({
     }
 
     const pathGen = geoPath(projection);
+    const highlightedIds = resolveHighlightedCountryFeatureIdsFromPasses(
+      filteredFeatures,
+      sortedValidPasses,
+    );
     const cPaths = filteredFeatures.map((feat, idx) => {
-      const numId = Number(feat.id ?? idx);
-      const isSand = Number.isFinite(numId) ? numId % 3 === 0 : idx % 3 === 0;
+      const key = getCountryFeatureKey(feat, idx);
+      const isHighlighted = highlightedIds.has(key);
       return {
-        key: `${feat.id ?? idx}-${idx}`,
+        key,
         d: pathGen(feat) ?? '',
-        fill: isSand ? '#F3E5D0' : '#D4E4BC',
+        fill: isHighlighted ? '#8FD3A5' : '#EFE7D8',
+        stroke: isHighlighted ? '#5FB27E' : '#DDD0BC',
       };
     });
 
@@ -268,7 +277,7 @@ export function MiniRouteMap({
               key={c.key}
               d={c.d}
               fill={c.fill}
-              stroke="#C8D8AE"
+              stroke={c.stroke}
               strokeWidth={0.65}
               strokeLinejoin="round"
             />

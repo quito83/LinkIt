@@ -15,6 +15,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   Clock,
+  HelpCircle,
   LocateFixed,
   Minus,
   Plus,
@@ -31,6 +32,10 @@ import { DEFAULT_THREAD_COLOR_ID, getGameConfig, MATERIAL_METADATA } from '@/con
 import { useGame } from '@/context/GameContext';
 import { useI18n } from '@/i18n';
 import { playTap } from '@/lib/audio';
+import {
+  getCountryFeatureKey,
+  resolveHighlightedCountryFeatureIds,
+} from '@/lib/countryIso';
 import { countryFlagEmoji, formatDistanceKm, isUnknownLocationValue } from '@/lib/geo';
 import { hapticImpact } from '@/lib/native';
 import type { GameLink, LinkPass } from '@/types/game';
@@ -63,15 +68,10 @@ const baseProjection = geoNaturalEarth1().fitExtent(
 const basePathGenerator = geoPath(baseProjection);
 const graticulePath = basePathGenerator(geoGraticule10()) ?? '';
 
-const COUNTRY_SHAPES = filteredFeatures.map((feat, idx) => {
-  const numId = Number(feat.id ?? idx);
-  const isSand = Number.isFinite(numId) ? numId % 3 === 0 : idx % 3 === 0;
-  return {
-    key: `${feat.id ?? idx}-${idx}`,
-    d: basePathGenerator(feat) ?? '',
-    fill: isSand ? '#F3E5D0' : '#D4E4BC',
-  };
-});
+const COUNTRY_SHAPES = filteredFeatures.map((feat, idx) => ({
+  key: getCountryFeatureKey(feat, idx),
+  d: basePathGenerator(feat) ?? '',
+}));
 
 interface ThreadPaint {
   stroke: string;
@@ -172,6 +172,7 @@ interface HolderPinGroup {
 
 export interface PastelWorldMapProps {
   chains: GameLink[];
+  filterMode?: 'all' | 'mine';
   currentUserId?: string | null;
   equippedThreadColor?: string;
   selectedChainId?: string | null;
@@ -182,6 +183,7 @@ export interface PastelWorldMapProps {
 
 export function PastelWorldMap({
   chains,
+  filterMode = 'all',
   currentUserId,
   equippedThreadColor,
   selectedChainId,
@@ -190,7 +192,7 @@ export function PastelWorldMap({
   className = '',
 }: PastelWorldMapProps) {
   const router = useRouter();
-  const { user, nowMs, openTray } = useGame();
+  const { user, nowMs, openTray, openTutorial } = useGame();
   const { t, language } = useI18n();
   const cfg = getGameConfig();
 
@@ -456,6 +458,11 @@ export function PastelWorldMap({
       }
     }
   };
+
+  const highlightedCountryIds = useMemo(
+    () => resolveHighlightedCountryFeatureIds(filteredFeatures, chains),
+    [chains],
+  );
 
   // Compute SVG routes & hop dots for each active chain
   const renderedRoutes = useMemo(() => {
@@ -888,16 +895,31 @@ export function PastelWorldMap({
 
           {/* Continents & Countries */}
           <g filter="url(#linkit-land-shadow)">
-            {COUNTRY_SHAPES.map((country) => (
-              <path
-                key={country.key}
-                d={country.d}
-                fill={country.fill}
-                stroke="#C8D8AE"
-                strokeWidth={0.65 / strokeScale}
-                strokeLinejoin="round"
-              />
-            ))}
+            {COUNTRY_SHAPES.map((country) => {
+              const isHighlighted = highlightedCountryIds.has(country.key);
+              const fill = isHighlighted
+                ? filterMode === 'mine'
+                  ? '#FFA892'
+                  : '#8FD3A5'
+                : '#EFE7D8';
+              const stroke = isHighlighted
+                ? filterMode === 'mine'
+                  ? '#E57057'
+                  : '#5FB27E'
+                : '#DDD0BC';
+
+              return (
+                <path
+                  key={country.key}
+                  d={country.d}
+                  fill={fill}
+                  stroke={stroke}
+                  strokeWidth={(isHighlighted ? 0.95 : 0.65) / strokeScale}
+                  strokeLinejoin="round"
+                  className="transition-colors duration-300"
+                />
+              );
+            })}
           </g>
 
           {/* Historical City Hop Nodes */}
@@ -1114,6 +1136,15 @@ export function PastelWorldMap({
           className="w-10 h-10 rounded-full bg-surface-card text-ink border-b-4 border-border-soft shadow-pill flex items-center justify-center hover:bg-warm-cream active:translate-y-0.5 active:border-b-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
         >
           <LocateFixed className="w-4 h-4 text-coral-lip" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={openTutorial}
+          aria-label={t('home.openTutorial')}
+          title={t('home.openTutorial')}
+          className="w-10 h-10 rounded-full bg-surface-card text-ink border-b-4 border-border-soft shadow-pill flex items-center justify-center hover:bg-warm-cream active:translate-y-0.5 active:border-b-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+        >
+          <HelpCircle className="w-4 h-4 text-ink-muted" aria-hidden="true" />
         </button>
       </div>
 
