@@ -102,7 +102,7 @@ export function ProfileView() {
     signOut,
     resetDemo,
   } = useGame();
-  const { language, setLanguage, t } = useI18n();
+  const { language, languagePreference, setLanguage, resetToAutoLanguage, t } = useI18n();
   const cfg = getGameConfig();
 
   const [storeTab, setStoreTab] = useState<'link_skin' | 'thread_color'>('link_skin');
@@ -586,10 +586,22 @@ export function ProfileView() {
                 >
                   <button
                     type="button"
-                    aria-pressed={language === 'es'}
+                    aria-pressed={languagePreference === 'auto'}
+                    onClick={resetToAutoLanguage}
+                    className={`px-3 py-1 rounded-full font-label text-label-sm transition-all ${
+                      languagePreference === 'auto'
+                        ? 'bg-mint-green text-ink border-b-2 border-mint-lip shadow-sm'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    {t('profile.languageAuto')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={languagePreference === 'es'}
                     onClick={() => setLanguage('es')}
                     className={`px-3 py-1 rounded-full font-label text-label-sm transition-all ${
-                      language === 'es'
+                      languagePreference === 'es'
                         ? 'bg-soft-coral text-ink border-b-2 border-coral-lip shadow-sm'
                         : 'text-ink-muted hover:text-ink'
                     }`}
@@ -598,10 +610,10 @@ export function ProfileView() {
                   </button>
                   <button
                     type="button"
-                    aria-pressed={language === 'en'}
+                    aria-pressed={languagePreference === 'en'}
                     onClick={() => setLanguage('en')}
                     className={`px-3 py-1 rounded-full font-label text-label-sm transition-all ${
-                      language === 'en'
+                      languagePreference === 'en'
                         ? 'bg-soft-coral text-ink border-b-2 border-coral-lip shadow-sm'
                         : 'text-ink-muted hover:text-ink'
                     }`}

@@ -542,6 +542,35 @@ describe('Bilingual i18n Dictionaries', () => {
     // Verify top-level key parity between en and es
     expect(Object.keys(es).sort()).toEqual(Object.keys(en).sort());
   });
+
+  it('detects Spanish or English from device/Accept-Language headers and defaults others to English', async () => {
+    const {
+      parseAcceptLanguageHeader,
+      parseSavedLanguage,
+      resolveSupportedLanguage,
+    } = await import('@/i18n/detect');
+
+    expect(parseSavedLanguage('es')).toBe('es');
+    expect(parseSavedLanguage('EN')).toBe('en');
+    expect(parseSavedLanguage('fr')).toBeNull();
+
+    expect(resolveSupportedLanguage(['es-AR', 'en-US'])).toBe('es');
+    expect(resolveSupportedLanguage(['es_MX'])).toBe('es');
+    expect(resolveSupportedLanguage(['en-GB', 'es-ES'])).toBe('en');
+    expect(resolveSupportedLanguage(['pt-BR', 'fr-FR', 'de-DE', 'ja-JP'])).toBe('en');
+    expect(resolveSupportedLanguage([])).toBe('en');
+
+    expect(
+      resolveSupportedLanguage(parseAcceptLanguageHeader('fr-FR,fr;q=0.9,es-ES;q=0.8,en;q=0.7')),
+    ).toBe('es');
+    expect(
+      resolveSupportedLanguage(parseAcceptLanguageHeader('en-US,en;q=0.9,es;q=0.8')),
+    ).toBe('en');
+    expect(
+      resolveSupportedLanguage(parseAcceptLanguageHeader('pt-BR,pt;q=0.9,ja;q=0.8')),
+    ).toBe('en');
+    expect(resolveSupportedLanguage(parseAcceptLanguageHeader(''))).toBe('en');
+  });
 });
 
 describe('Country ISO Mapping & Map Highlighting', () => {

@@ -6,4 +6,13 @@ export {
   I18nProvider,
   useI18n,
   type I18nContextValue,
+  type LanguagePreference,
 } from './I18nContext';
+export {
+  LANGUAGE_COOKIE_NAME,
+  LANGUAGE_STORAGE_KEY,
+  detectBrowserLanguage,
+  parseAcceptLanguageHeader,
+  parseSavedLanguage,
+  resolveSupportedLanguage,
+} from './detect';

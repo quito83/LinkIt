@@ -272,6 +272,7 @@ export const es: TranslationDictionary = {
     statusOn: 'ACTIVO',
     statusOff: 'INACTIVO',
     language: 'Idioma',
+    languageAuto: 'Auto',
     viewTutorial: 'Ver Tutorial (3 pasos)',
     resetDemo: 'Reiniciar Datos Demo',
     signOut: 'Cerrar Sesión',

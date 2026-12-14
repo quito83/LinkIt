@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { GameProvider } from '@/context/GameContext';
 import { useI18n } from '@/i18n';
 import { I18nProvider } from '@/i18n/I18nContext';
+import type { Language } from '@/types/game';
 
 function DocumentTitleSync() {
   const pathname = usePathname();
@@ -32,9 +33,15 @@ function DocumentTitleSync() {
   return null;
 }
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({
+  children,
+  initialLanguage = 'en',
+}: {
+  children: ReactNode;
+  initialLanguage?: Language;
+}) {
   return (
-    <I18nProvider>
+    <I18nProvider initialLanguage={initialLanguage}>
       <DocumentTitleSync />
       <GameProvider>{children}</GameProvider>
     </I18nProvider>

@@ -270,6 +270,7 @@ export const en = {
     statusOn: 'ON',
     statusOff: 'OFF',
     language: 'Language',
+    languageAuto: 'Auto',
     viewTutorial: 'View Tutorial (3 steps)',
     resetDemo: 'Reset Demo Data',
     signOut: 'Sign Out',
