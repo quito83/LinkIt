@@ -241,6 +241,14 @@ export function ProfileView() {
     return seen.size;
   }, [activeChains, heldLinks, user]);
 
+  const computedSurvivalRate = useMemo(() => {
+    if (!user || user.linksCreatedCount <= 0) return 100;
+    return Math.min(
+      100,
+      Math.max(0, Math.round((aliveCreatedLinksCount / user.linksCreatedCount) * 100)),
+    );
+  }, [aliveCreatedLinksCount, user]);
+
   const activeCosmetics = storeTab === 'link_skin' ? LINK_SKINS : THREAD_COLORS;
 
   const unlockedInActiveTab = useMemo(() => {
@@ -403,7 +411,7 @@ export function ProfileView() {
                 icon={<Compass className="w-4 h-4 text-coral-lip" />}
               />
               <StatCard
-                value={`${user.survivalRate ?? 100}%`}
+                value={`${computedSurvivalRate}%`}
                 label={t('profile.survivalRate')}
                 icon={<ShieldCheck className="w-4 h-4 text-mint-green" />}
               />

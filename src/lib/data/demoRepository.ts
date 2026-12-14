@@ -1636,8 +1636,11 @@ export function createDemoRepository(
       const sortedLinks = [...scopedLinks].sort((a, b) => {
         const metricDiff = getMetric(b) - getMetric(a);
         if (metricDiff !== 0) return metricDiff;
-        if (a.status !== b.status) return a.status === 'active' ? -1 : 1;
         if (b.totalDistanceKm !== a.totalDistanceKm) return b.totalDistanceKm - a.totalDistanceKm;
+        if (b.uniqueCountriesCount !== a.uniqueCountriesCount) {
+          return b.uniqueCountriesCount - a.uniqueCountriesCount;
+        }
+        if (a.status !== b.status) return a.status === 'active' ? -1 : 1;
         return Date.parse(a.createdAt) - Date.parse(b.createdAt);
       });
 

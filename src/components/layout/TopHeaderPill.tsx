@@ -202,57 +202,55 @@ export function TopHeaderPill() {
                 size="md"
                 ringColor="border-soft-coral"
               />
-              <div className="flex items-center gap-1 bg-yellow-tint px-2.5 py-1 rounded-full border border-butter-yellow">
-                <Star
-                  className="w-4 h-4 text-yellow-lip fill-butter-yellow shrink-0"
-                  aria-hidden="true"
-                />
-                <span className="font-label text-label-lg text-ink tabular-nums whitespace-nowrap">
-                  0 {t('common.pts')}
-                </span>
-              </div>
+              <span className="font-display text-title-sm text-ink tracking-wide">
+                LinkIt
+              </span>
             </button>
           )}
         </div>
 
         {/* Right: Coins + Notification Bell + Auth/Mode Pill */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {/* Coins */}
-          <Link
-            href="/profile"
-            onClick={() => {
-              playTap();
-              void hapticImpact('light');
-            }}
-            aria-label={`${user?.coins ?? 0} ${t('common.coins')}`}
-            className="flex items-center gap-1.5 bg-surface-subtle hover:bg-warm-sand/60 px-2.5 py-1 rounded-full border-b-2 border-border-soft transition-colors"
-          >
-            <span
-              aria-hidden="true"
-              className="w-5 h-5 rounded-full bg-butter-yellow border border-yellow-lip flex items-center justify-center text-[11px] font-mono font-bold text-ink shadow-sm shrink-0"
-            >
-              ¢
-            </span>
-            <span className="font-label text-label-lg text-ink tabular-nums">
-              {user ? user.coins : 0}
-            </span>
-          </Link>
+          {user && (
+            <>
+              {/* Coins */}
+              <Link
+                href="/profile"
+                onClick={() => {
+                  playTap();
+                  void hapticImpact('light');
+                }}
+                aria-label={`${user.coins} ${t('common.coins')}`}
+                className="flex items-center gap-1.5 bg-surface-subtle hover:bg-warm-sand/60 px-2.5 py-1 rounded-full border-b-2 border-border-soft transition-colors"
+              >
+                <span
+                  aria-hidden="true"
+                  className="w-5 h-5 rounded-full bg-butter-yellow border border-yellow-lip flex items-center justify-center text-[11px] font-mono font-bold text-ink shadow-sm shrink-0"
+                >
+                  ¢
+                </span>
+                <span className="font-label text-label-lg text-ink tabular-nums">
+                  {user.coins}
+                </span>
+              </Link>
 
-          {/* Notification Bell */}
-          <button
-            type="button"
-            onClick={toggleNotifs}
-            aria-label={t('home.notifications')}
-            aria-expanded={notifOpen}
-            className="relative w-9 h-9 rounded-full bg-surface-subtle hover:bg-warm-sand/60 border-b-2 border-border-soft flex items-center justify-center text-ink transition-transform active:translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-          >
-            <Bell className="w-4 h-4 text-ink" aria-hidden="true" />
-            {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-soft-coral text-ink border-2 border-surface-card font-label text-[10px] leading-none flex items-center justify-center tabular-nums shadow-sm">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            )}
-          </button>
+              {/* Notification Bell */}
+              <button
+                type="button"
+                onClick={toggleNotifs}
+                aria-label={t('home.notifications')}
+                aria-expanded={notifOpen}
+                className="relative w-9 h-9 rounded-full bg-surface-subtle hover:bg-warm-sand/60 border-b-2 border-border-soft flex items-center justify-center text-ink transition-transform active:translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+              >
+                <Bell className="w-4 h-4 text-ink" aria-hidden="true" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-soft-coral text-ink border-2 border-surface-card font-label text-[10px] leading-none flex items-center justify-center tabular-nums shadow-sm">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
+            </>
+          )}
 
           {/* Auth / Sync Pill */}
           {(!user || user.isGuest || mode === 'demo') && (
@@ -292,7 +290,7 @@ export function TopHeaderPill() {
 
       {/* Floating Notifications Popover */}
       <AnimatePresence>
-        {notifOpen && (
+        {user && notifOpen && (
           <motion.div
             initial={{ opacity: 0, y: -8, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}

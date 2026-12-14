@@ -27,7 +27,28 @@ function DocumentTitleSync() {
       const code = pathname.split('/')[2] ?? '';
       nextTitle = code ? `${t('claim.title', { code })} | LinkIt` : t('pageTitles.claim');
     }
-    document.title = nextTitle;
+    const syncTitle = () => {
+      if (document.title !== nextTitle) {
+        document.title = nextTitle;
+      }
+    };
+
+    syncTitle();
+    const rafId = window.requestAnimationFrame(syncTitle);
+    const titleEl = document.querySelector('title');
+    let observer: MutationObserver | null = null;
+    if (titleEl) {
+      observer = new MutationObserver(syncTitle);
+      observer.observe(titleEl, { childList: true, characterData: true, subtree: true });
+    } else if (document.head) {
+      observer = new MutationObserver(syncTitle);
+      observer.observe(document.head, { childList: true });
+    }
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+    };
   }, [language, pathname, t]);
 
   return null;

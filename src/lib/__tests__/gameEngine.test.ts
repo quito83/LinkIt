@@ -400,13 +400,14 @@ describe('Core LinkIt Game Engine Rules (DemoRepository)', () => {
     ]);
 
     // Current user Alex is in US -> My Country Globetrotters ranks strictly by distinct US cities
+    // Tie-breaker: totalDistanceKm DESC -> uniqueCountriesCount DESC -> active DESC
     const nationalGlobe = await repo.getLeaderboard('country', 'globetrotters');
     expect(nationalGlobe.map((e) => e.shortCode)).toEqual([
       'LNK-9104',
       'LNK-9215',
       'LNK-8492',
-      'LNK-3041',
       'LNK-2048',
+      'LNK-3041',
     ]);
     expect(nationalGlobe[0].shortCode).toBe('LNK-9104');
     expect(nationalGlobe[0].metricLabel).toBe('cities');

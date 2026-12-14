@@ -108,6 +108,34 @@ export function LeaderboardView() {
     [category, scope, t],
   );
 
+  const formatSubMetric = useCallback(
+    (entry: LeaderboardEntry): string | null => {
+      if (entry.entryType === 'player') {
+        const aliveCount = entry.linksCreatedCount ?? 0;
+        if (aliveCount > 0) {
+          return aliveCount === 1
+            ? t('leaderboard.aliveChainsSingle')
+            : t('leaderboard.aliveChains', { count: aliveCount });
+        }
+        const dist = entry.totalDistanceKm ?? 0;
+        if (dist > 0) {
+          return formatDistanceKm(dist);
+        }
+        return null;
+      }
+
+      const distText = formatDistanceKm(entry.totalDistanceKm ?? 0);
+      if (category === 'longest') {
+        return `${distText} · ${entry.uniqueCountriesCount ?? 0} 🌍`;
+      }
+      if (category === 'globetrotters') {
+        return `${distText} · ${entry.uniqueHoldersCount ?? 0} 👥`;
+      }
+      return distText;
+    },
+    [category, t],
+  );
+
   const categorySubtitle = (() => {
     if (category === 'globetrotters') {
       if (scope === 'country') {
@@ -119,8 +147,8 @@ export function LeaderboardView() {
     }
     if (category === 'longest') {
       return language === 'es'
-        ? 'Cadenas con mayor cantidad de personas únicas que pasaron el eslabón'
-        : 'Chains carried by the highest number of unique people';
+        ? 'Cadenas con más personas únicas (desempate: km recorridos y países)'
+        : 'Chains with the most unique holders (tie-breaker: distance km & countries)';
     }
     return language === 'es'
       ? 'Jugadores con más puntos por pasar eslabones y mantener cadenas activas'
@@ -316,6 +344,7 @@ export function LeaderboardView() {
                   entry={second}
                   place={2}
                   metricText={second ? formatMetric(second) : ''}
+                  subMetricText={second ? formatSubMetric(second) : null}
                   isSelf={Boolean(second && user && second.userId === user.id)}
                   youLabel={language === 'es' ? 'Vos' : 'You'}
                   language={language}
@@ -326,6 +355,7 @@ export function LeaderboardView() {
                   entry={first}
                   place={1}
                   metricText={first ? formatMetric(first) : ''}
+                  subMetricText={first ? formatSubMetric(first) : null}
                   isSelf={Boolean(first && user && first.userId === user.id)}
                   youLabel={language === 'es' ? 'Vos' : 'You'}
                   language={language}
@@ -336,6 +366,7 @@ export function LeaderboardView() {
                   entry={third}
                   place={3}
                   metricText={third ? formatMetric(third) : ''}
+                  subMetricText={third ? formatSubMetric(third) : null}
                   isSelf={Boolean(third && user && third.userId === user.id)}
                   youLabel={language === 'es' ? 'Vos' : 'You'}
                   language={language}
@@ -477,6 +508,7 @@ function PodiumColumn({
   entry,
   place,
   metricText,
+  subMetricText,
   isSelf,
   youLabel,
   language,
@@ -484,6 +516,7 @@ function PodiumColumn({
   entry: LeaderboardEntry | null;
   place: 1 | 2 | 3;
   metricText: string;
+  subMetricText: string | null;
   isSelf: boolean;
   youLabel: string;
   language: Language;
@@ -574,6 +607,11 @@ function PodiumColumn({
         <span className="font-label text-[11px] sm:text-label-sm text-ink tabular-nums leading-tight mt-0.5">
           {metricText}
         </span>
+        {subMetricText && (
+          <span className="font-mono text-[10px] text-ink/75 tabular-nums leading-tight mt-0.5 truncate max-w-full">
+            {subMetricText}
+          </span>
+        )}
       </div>
     </div>
   );

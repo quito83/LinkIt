@@ -843,17 +843,25 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const markNotificationRead = useCallback(
     async (notificationId: string): Promise<void> => {
-      await repo.markNotificationRead(notificationId);
       setNotifications((prev) =>
         prev.map((n) => (n.id === notificationId ? { ...n, read: true } : n)),
       );
+      try {
+        await repo.markNotificationRead(notificationId);
+      } catch {
+        // Keep optimistic read state so badge clears immediately
+      }
     },
     [repo],
   );
 
   const markAllNotificationsRead = useCallback(async (): Promise<void> => {
-    await repo.markAllNotificationsRead();
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    try {
+      await repo.markAllNotificationsRead();
+    } catch {
+      // Keep optimistic read state so badge clears immediately
+    }
   }, [repo]);
 
   const triggerSpawn = useCallback(async (): Promise<GameLink | null> => {

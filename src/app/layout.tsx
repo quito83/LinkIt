@@ -1,15 +1,8 @@
 import type { Metadata, Viewport } from 'next';
-import { cookies, headers } from 'next/headers';
 import { Boogaloo, Capriola, Space_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { Providers } from '@/components/Providers';
-import {
-  LANGUAGE_COOKIE_NAME,
-  parseAcceptLanguageHeader,
-  parseSavedLanguage,
-  resolveSupportedLanguage,
-} from '@/i18n/detect';
-import type { Language } from '@/types/game';
+import { detectInitialServerLanguage } from '@/i18n/server';
 import './globals.css';
 
 const boogaloo = Boogaloo({
@@ -37,24 +30,6 @@ const siteUrl =
   process.env.NEXT_PUBLIC_APP_URL ||
   process.env.NEXT_PUBLIC_SITE_URL ||
   'https://linkit.app';
-
-async function detectInitialServerLanguage(): Promise<Language> {
-  if (process.env.CAPACITOR_STATIC === 'true') {
-    return 'en';
-  }
-  try {
-    const cookieStore = await cookies();
-    const saved = parseSavedLanguage(cookieStore.get(LANGUAGE_COOKIE_NAME)?.value);
-    if (saved) {
-      return saved;
-    }
-    const headerStore = await headers();
-    const acceptLanguage = headerStore.get('accept-language');
-    return resolveSupportedLanguage(parseAcceptLanguageHeader(acceptLanguage));
-  } catch {
-    return 'en';
-  }
-}
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await detectInitialServerLanguage();
